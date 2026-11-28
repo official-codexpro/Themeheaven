@@ -1,0 +1,44 @@
+{% extends "admin/growth_center/email/base.html" %}
+
+{% block email_content %}
+  <section class="ge-panel">
+    <div class="ge-toolbar">
+      <a class="ge-button" href="{% url 'admin:growth-email-campaign-create' %}">Create campaign</a>
+      <form method="get" class="ge-toolbar">
+        <input type="search" name="q" value="{{ search }}" placeholder="Search campaigns">
+        <select name="status">
+          <option value="">All statuses</option>
+          {% for value, label in status_choices %}
+            <option value="{{ value }}"{% if status_filter == value %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="secondary">Filter</button>
+      </form>
+    </div>
+
+    {% if campaigns %}
+      <table class="ge-table">
+        <thead><tr><th>Campaign</th><th>Segment</th><th>Status</th><th>Approval</th><th>Sent</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for campaign in campaigns %}
+            <tr>
+              <td><strong>{{ campaign.name }}</strong><br><span class="ge-help">{{ campaign.subject }}</span></td>
+              <td>{{ campaign.segment.name|default:"—" }}</td>
+              <td><span class="ge-badge {% if campaign.status == 'sent' %}is-sent{% elif campaign.status == 'failed' %}is-failed{% endif %}">{{ campaign.get_status_display }}</span></td>
+              <td>{% if campaign.approved_at %}Approved{% else %}Pending{% endif %}</td>
+              <td>{{ campaign.sent_count }} / {{ campaign.recipient_count }}</td>
+              <td>
+                <div class="ge-actions">
+                  <a class="ge-button secondary" href="{% url 'admin:growth-email-campaign-detail' campaign.campaign_key %}">View</a>
+                  <a class="ge-button secondary" href="{% url 'admin:growth-email-campaign-edit' campaign.campaign_key %}">Edit</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ge-empty">No campaigns match the current filters.</div>
+    {% endif %}
+  </section>
+{% endblock %}

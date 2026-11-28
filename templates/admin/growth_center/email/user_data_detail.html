@@ -1,0 +1,63 @@
+{% extends "admin/growth_center/email/base.html" %}
+
+{% block email_content %}
+  <section class="ge-panel">
+    <div class="ge-toolbar"><a class="ge-button secondary" href="{% url 'admin:growth-center-user-data' %}">Back to User Data</a></div>
+    <div class="ge-grid">
+      <div class="ge-card"><span>Email</span><strong style="font-size:16px;word-break:break-all;">{{ account.email }}</strong></div>
+      <div class="ge-card"><span>Name</span><strong style="font-size:16px;">{{ account.get_full_name|default:"—" }}</strong></div>
+      <div class="ge-card"><span>Marketing consent</span><strong style="font-size:16px;">{{ profile.is_subscribed|yesno:"Opted in,Opted out" }}</strong></div>
+      <div class="ge-card"><span>Email verified</span><strong style="font-size:16px;">{{ profile.is_email_verified|yesno:"Yes,No" }}</strong></div>
+    </div>
+
+    <table class="ge-table">
+      <tbody>
+        <tr><th>Phone</th><td>{{ profile.phone|default:"—" }}</td></tr>
+        <tr><th>Source</th><td>{{ profile.source }}</td></tr>
+        <tr><th>Tags</th><td>{{ profile.tags|default:"—" }}</td></tr>
+        <tr><th>Consent at</th><td>{{ profile.consent_at|date:"M d, Y H:i"|default:"—" }}</td></tr>
+        <tr><th>Unsubscribed at</th><td>{{ profile.unsubscribed_at|date:"M d, Y H:i"|default:"—" }}</td></tr>
+        <tr><th>Registered</th><td>{{ account.date_joined|date:"M d, Y H:i" }}</td></tr>
+        <tr><th>Groups</th><td>{{ account.groups.all|join:", "|default:"—" }}</td></tr>
+      </tbody>
+    </table>
+
+    <h3 style="margin-top:24px;">Update profile</h3>
+    <div class="ge-actions">
+      <form method="post" action="{% url 'admin:growth-user-data-action' account.id %}">
+        {% csrf_token %}<input type="hidden" name="action" value="verify"><button type="submit" class="secondary">Mark verified</button>
+      </form>
+      <form method="post" action="{% url 'admin:growth-user-data-action' account.id %}">
+        {% csrf_token %}<input type="hidden" name="action" value="consent"><button type="submit" class="secondary">Toggle marketing consent</button>
+      </form>
+      <form method="post" action="{% url 'admin:growth-user-data-action' account.id %}" class="ge-actions">
+        {% csrf_token %}<input type="hidden" name="action" value="tag">
+        <input type="text" name="tags" placeholder="wordpress, vip" aria-label="Tags to add">
+        <button type="submit" class="secondary">Add tags</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="ge-panel">
+    <h2>Email history for this user</h2>
+    {% if sends %}
+      <table class="ge-table">
+        <thead><tr><th>Subject</th><th>Purpose</th><th>Status</th><th>Opened</th><th>Clicked</th><th>When</th></tr></thead>
+        <tbody>
+          {% for send in sends %}
+            <tr>
+              <td>{{ send.subject }}</td>
+              <td>{{ send.get_purpose_display }}</td>
+              <td>{{ send.get_status_display }}</td>
+              <td>{{ send.opened_at|date:"M d, Y H:i"|default:"—" }}</td>
+              <td>{{ send.clicked_at|date:"M d, Y H:i"|default:"—" }}</td>
+              <td>{{ send.created_at|date:"M d, Y H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ge-empty">No emails recorded for this user.</div>
+    {% endif %}
+  </section>
+{% endblock %}

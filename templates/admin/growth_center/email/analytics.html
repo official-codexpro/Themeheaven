@@ -1,0 +1,59 @@
+{% extends "admin/growth_center/email/base.html" %}
+
+{% block email_content %}
+  <section class="ge-panel">
+    <form method="get" class="ge-toolbar">
+      <select name="days">
+        <option value="7"{% if days == 7 %} selected{% endif %}>Last 7 days</option>
+        <option value="30"{% if days == 30 %} selected{% endif %}>Last 30 days</option>
+        <option value="90"{% if days == 90 %} selected{% endif %}>Last 90 days</option>
+        <option value="365"{% if days == 365 %} selected{% endif %}>Last 365 days</option>
+      </select>
+      <button type="submit" class="secondary">Apply</button>
+    </form>
+
+    <div class="ge-grid">
+      <div class="ge-card"><span>Sent (all time)</span><strong>{{ total_sent }}</strong></div>
+      <div class="ge-card"><span>Failed</span><strong>{{ total_failed }}</strong></div>
+      <div class="ge-card"><span>Opens</span><strong>{{ total_opens }}</strong></div>
+      <div class="ge-card"><span>Clicks</span><strong>{{ total_clicks }}</strong></div>
+    </div>
+
+    <h2>Daily delivery activity</h2>
+    {% if chart %}
+      <table class="ge-table">
+        <thead><tr><th>Date</th><th>Sent</th><th>Failed</th><th>Opens</th><th>Clicks</th></tr></thead>
+        <tbody>
+          {% for row in chart %}
+            <tr><td>{{ row.date }}</td><td>{{ row.sent }}</td><td>{{ row.failed }}</td><td>{{ row.opens }}</td><td>{{ row.clicks }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ge-empty">No delivery activity in this period.</div>
+    {% endif %}
+  </section>
+
+  <section class="ge-panel">
+    <h2>Campaign performance</h2>
+    {% if campaign_rows %}
+      <table class="ge-table">
+        <thead><tr><th>Campaign</th><th>Status</th><th>Sent</th><th>Opens</th><th>Clicks</th><th>Open rate</th></tr></thead>
+        <tbody>
+          {% for campaign in campaign_rows %}
+            <tr>
+              <td>{{ campaign.name }}</td>
+              <td>{{ campaign.get_status_display }}</td>
+              <td>{{ campaign.total_sends }}</td>
+              <td>{{ campaign.total_opens }}</td>
+              <td>{{ campaign.total_clicks }}</td>
+              <td>{% if campaign.total_sends %}{{ campaign.open_rate }}%{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ge-empty">No campaigns to analyse yet.</div>
+    {% endif %}
+  </section>
+{% endblock %}

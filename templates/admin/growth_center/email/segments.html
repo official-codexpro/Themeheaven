@@ -1,0 +1,38 @@
+{% extends "admin/growth_center/email/base.html" %}
+
+{% block email_content %}
+  <section class="ge-panel">
+    <div class="ge-toolbar"><a class="ge-button" href="{% url 'admin:growth-email-segment-create' %}">New segment</a></div>
+    {% if segments %}
+      <table class="ge-table">
+        <thead><tr><th>Segment</th><th>Filter</th><th>Recipients</th><th>Active</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for segment in segments %}
+            <tr>
+              <td><strong>{{ segment.name }}</strong><br><span class="ge-help">{{ segment.segment_key }}</span></td>
+              <td>{{ segment.get_filter_kind_display }}</td>
+              <td>{{ segment.recipient_count }}</td>
+              <td><span class="ge-badge {% if segment.is_active %}is-active{% endif %}">{{ segment.is_active|yesno:"Active,Inactive" }}</span></td>
+              <td>
+                <div class="ge-actions">
+                  <a class="ge-button secondary" href="{% url 'admin:growth-email-segment-edit' segment.segment_key %}">Edit</a>
+                  <form method="post" action="{% url 'admin:growth-email-segment-action' segment.segment_key %}">
+                    {% csrf_token %}<input type="hidden" name="action" value="toggle"><button type="submit" class="secondary">Toggle</button>
+                  </form>
+                  <form method="post" action="{% url 'admin:growth-email-segment-action' segment.segment_key %}">
+                    {% csrf_token %}<input type="hidden" name="action" value="duplicate"><button type="submit" class="secondary">Duplicate</button>
+                  </form>
+                  <form method="post" action="{% url 'admin:growth-email-segment-action' segment.segment_key %}" onsubmit="return confirm('Delete this segment?');">
+                    {% csrf_token %}<input type="hidden" name="action" value="delete"><button type="submit" class="danger">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ge-empty">No audience segments found.</div>
+    {% endif %}
+  </section>
+{% endblock %}

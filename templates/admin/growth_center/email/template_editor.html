@@ -1,0 +1,23 @@
+{% extends "admin/growth_center/email/base.html" %}
+
+{% block email_content %}
+  <section class="ge-panel">
+    <h2>{{ template.name|default:"New email template" }}</h2>
+    <p class="ge-help">Available variables: <span class="ge-code">&#123;&#123; name &#125;&#125;</span>, <span class="ge-code">&#123;&#123; heading &#125;&#125;</span>, <span class="ge-code">&#123;&#123; content_html &#125;&#125;</span>
+, <span class="ge-code">&#123;&#123; cta_label &#125;&#125;</span>, <span class="ge-code">&#123;&#123; cta_url &#125;&#125;</span>.</p>
+    <form method="post" class="ge-form">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="ge-field">
+          {{ field.label_tag }}{{ field }}
+          {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+          {% for error in field.errors %}<span class="helptext" style="color:#a51d36;">{{ error }}</span>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="ge-actions">
+        <button type="submit">Save template</button>
+        <a class="ge-button secondary" href="{% url 'admin:growth-email-templates' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

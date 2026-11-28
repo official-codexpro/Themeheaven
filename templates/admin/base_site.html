@@ -24,3 +24,41 @@
 {% endblock %}
 
 {% block nav-global %}{% endblock %}
+
+{% block footer %}
+  {{ block.super }}
+  <script>
+    (function () {
+      var toggles = document.querySelectorAll('[data-gc-submenu-toggle]');
+
+      function setSubmenu(toggle, open) {
+        var submenu = document.getElementById(toggle.getAttribute('aria-controls'));
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (submenu) {
+          submenu.hidden = !open;
+        }
+      }
+
+      Array.prototype.forEach.call(toggles, function (toggle) {
+        var submenu = document.getElementById(toggle.getAttribute('aria-controls'));
+        setSubmenu(toggle, !!(submenu && submenu.querySelector('.is-active')));
+        toggle.addEventListener('click', function (event) {
+          event.preventDefault();
+          setSubmenu(toggle, toggle.getAttribute('aria-expanded') !== 'true');
+        });
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') {
+          return;
+        }
+        Array.prototype.forEach.call(toggles, function (toggle) {
+          if (toggle.getAttribute('aria-expanded') === 'true') {
+            setSubmenu(toggle, false);
+            toggle.focus();
+          }
+        });
+      });
+    })();
+  </script>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "admin/growth_center/email/base.html" %}
+
+{% block email_content %}
+  <section class="ge-panel">
+    <form method="get" class="ge-toolbar">
+      <select name="status">
+        <option value="">All statuses</option>
+        {% for value, label in status_choices %}<option value="{{ value }}"{% if status_filter == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <select name="purpose">
+        <option value="">All purposes</option>
+        {% for value, label in purpose_choices %}<option value="{{ value }}"{% if purpose_filter == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="secondary">Filter</button>
+    </form>
+
+    {% if sends %}
+      <table class="ge-table">
+        <thead><tr><th>Recipient</th><th>Subject</th><th>Campaign</th><th>Purpose</th><th>Status</th><th>Sent</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for send in sends %}
+            <tr>
+              <td>{{ send.email }}</td>
+              <td>{{ send.subject }}</td>
+              <td>{{ send.campaign.name|default:"—" }}</td>
+              <td>{{ send.get_purpose_display }}</td>
+              <td><span class="ge-badge {% if send.status == 'sent' %}is-sent{% elif send.status == 'failed' %}is-failed{% endif %}">{{ send.get_status_display }}</span></td>
+              <td>{{ send.sent_at|date:"M d, Y H:i"|default:"—" }}</td>
+              <td>
+                {% if send.failure_reason %}<span class="ge-help" title="{{ send.failure_reason }}">Failure details</span>{% endif %}
+                {% if send.status == 'failed' %}
+                  <form method="post" action="{% url 'admin:growth-email-send-retry' send.id %}">
+                    {% csrf_token %}<button type="submit" class="secondary">Retry</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ge-empty">No emails recorded for the current filters.</div>
+    {% endif %}
+  </section>
+{% endblock %}

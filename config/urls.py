@@ -33,6 +33,8 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.home, name='home'),
     path('support/', views.support, name='support'),
+    path('accounts/', include('core.auth_urls')),
+    path('email/', include('growth_center.email_tracking_urls')),
     path('products/', include('products.urls')),
     path('privacy-policy/', views.policy, {'slug': 'privacy-policy'}, name='privacy_policy'),
     path('terms-conditions/', views.policy, {'slug': 'terms-conditions'}, name='terms_conditions'),

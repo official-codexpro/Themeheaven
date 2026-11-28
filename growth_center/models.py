@@ -1066,3 +1066,14 @@ class PageSEO(models.Model):
         result = super().delete(*args, **kwargs)
         clear_page_seo_cache(key)
         return result
+
+
+from .email_models import (  # noqa: E402,F401
+    AudienceSegment,
+    EmailAutomation,
+    EmailCampaign,
+    EmailSend,
+    EmailSettings,
+    EmailTemplate,
+    PlanAnnouncement,
+)

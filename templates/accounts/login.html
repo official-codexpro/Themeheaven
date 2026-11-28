@@ -1,0 +1,39 @@
+{% extends "accounts/base.html" %}
+{% block title %}Sign in — ThemeHaven{% endblock %}
+{% block meta_description %}Sign in to your ThemeHaven account to manage your profile and email preferences.{% endblock %}
+
+{% block account_content %}
+<section class="th-auth">
+  <p class="th-auth-eyebrow">Welcome back</p>
+  <h1>Sign in to your account</h1>
+  <p class="th-auth-intro">Use the email address you registered with ThemeHaven.</p>
+
+  <div class="th-panel">
+    <form method="post" novalidate class="th-form-grid">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="th-form-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <label class="th-field">
+        <span>{{ form.email.label }}</span>
+        {{ form.email }}
+        {{ form.email.errors }}
+      </label>
+      <label class="th-field">
+        <span>{{ form.password.label }}</span>
+        {{ form.password }}
+        {{ form.password.errors }}
+      </label>
+      <label class="th-field-checkbox">
+        {{ form.remember_me }}
+        <span>{{ form.remember_me.label }}</span>
+      </label>
+      <button type="submit" class="th-btn th-btn-block">Sign in</button>
+      <div class="th-auth-links">
+        <a href="{% url 'password_reset' %}">Forgot your password?</a>
+        <a href="{% url 'account_signup' %}">Create an account</a>
+      </div>
+    </form>
+  </div>
+  <p class="th-auth-footer">Need help? <a href="{% url 'support' %}">Visit support</a>.</p>
+</section>
+{% endblock %}

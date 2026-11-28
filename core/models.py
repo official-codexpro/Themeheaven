@@ -1,15 +1,21 @@
+import logging
 import os
 import uuid
 
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import IntegrityError, models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+from django.utils import timezone
 
 from .storage import appearance_svg_storage, whatsapp_svg_storage
 from .svg_sanitizer import SvgValidationError, sanitize_svg
 from .validators import HEX_COLOR, validate_admin_logo, validate_gif_upload, validate_hex_color, validate_svg_upload, validate_whatsapp_phone
 
 DEFAULT_WHATSAPP_MESSAGE = 'Hi ThemeHaven! I need help regarding themes and templates.'
+
+logger = logging.getLogger(__name__)
 
 
 def default_whatsapp_number():
@@ -610,3 +616,82 @@ def clear_system_settings_cache():
     from .system_settings import clear_system_settings_cache as clear
 
     clear()
+
+
+class CustomerProfile(models.Model):
+    SOURCE_CHOICES = (
+        ('signup', 'Website signup'),
+        ('import', 'Admin import'),
+        ('admin', 'Admin created'),
+    )
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='customer_profile')
+    email = models.EmailField('Normalized Email', unique=True, db_index=True)
+    phone = models.CharField('Phone', max_length=40, blank=True)
+    email_verified_at = models.DateTimeField('Email Verified At', null=True, blank=True, db_index=True)
+    marketing_consent = models.BooleanField('Marketing Consent', default=False, db_index=True)
+    consent_at = models.DateTimeField('Consent Recorded At', null=True, blank=True)
+    unsubscribed_at = models.DateTimeField('Unsubscribed At', null=True, blank=True)
+    source = models.CharField('Source', max_length=16, choices=SOURCE_CHOICES, default='signup', db_index=True)
+    tags = models.CharField('Tags', max_length=300, blank=True, help_text='Comma-separated tags used for audience segmentation.')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Customer Profile'
+        verbose_name_plural = 'Customer Profiles'
+        ordering = ('-user__date_joined',)
+
+    def __str__(self):
+        return f'Customer profile: {self.email}'
+
+    def set_marketing_consent(self, value, source='preferences'):
+        value = bool(value)
+        now = timezone.now()
+        self.marketing_consent = value
+        if value:
+            self.consent_at = now
+            self.unsubscribed_at = None
+        else:
+            self.unsubscribed_at = now
+        if source:
+            self.source = source
+        self.save(update_fields=['marketing_consent', 'consent_at', 'unsubscribed_at', 'source', 'updated_at'])
+
+    @property
+    def is_email_verified(self):
+        return bool(self.email_verified_at)
+
+    @property
+    def tag_list(self):
+        return [tag.strip() for tag in (self.tags or '').split(',') if tag.strip()]
+
+    @property
+    def is_subscribed(self):
+        return bool(
+            self.marketing_consent
+            and self.user.is_active
+            and self.user.email
+            and not self.unsubscribed_at
+        )
+
+
+@receiver(post_save, sender=settings.AUTH_USER_MODEL)
+def sync_customer_profile(sender, instance, created, **kwargs):
+    email = (instance.email or '').strip().lower()
+    if not email:
+        return
+    try:
+        profile, profile_created = CustomerProfile.objects.get_or_create(
+            user=instance,
+            defaults={'email': email, 'source': 'admin' if instance.is_staff else 'signup'},
+        )
+    except IntegrityError:
+        logger.warning('Customer profile email conflict for user %s.', instance.pk)
+        return
+    if not profile_created and profile.email != email:
+        try:
+            profile.email = email
+            profile.email_verified_at = None
+            profile.save(update_fields=['email', 'email_verified_at', 'updated_at'])
+        except IntegrityError:
+            logger.warning('Customer profile email conflict for user %s.', instance.pk)

@@ -1,0 +1,84 @@
+{% extends "accounts/base.html" %}
+{% block title %}My Account — ThemeHaven{% endblock %}
+
+{% block account_content %}
+<section class="th-account">
+  <div class="th-account-header">
+    <div>
+      <p class="th-auth-eyebrow">My Account</p>
+      <h1>Hello, {{ user.first_name|default:user.username }}</h1>
+      <p>Manage your profile, security, and email preferences from one place.</p>
+    </div>
+    <span class="th-badge {% if not profile.is_email_verified %}th-badge-neutral{% endif %}">
+      {% if profile.is_email_verified %}Email verified{% else %}Email not verified{% endif %}
+    </span>
+  </div>
+
+  <div class="th-account-grid">
+    {% include "accounts/_nav.html" %}
+    <div class="th-account-content">
+      <section class="th-panel">
+        <div class="th-card-header">
+          <div>
+            <h2>Account overview</h2>
+            <p>Your registered account details.</p>
+          </div>
+          <a class="th-btn th-btn-secondary" href="{% url 'account_profile' %}">Edit profile</a>
+        </div>
+        <div class="th-detail-grid">
+          <div class="th-detail-item"><span>Full name</span><strong>{{ user.get_full_name|default:user.first_name|default:user.username }}</strong></div>
+          <div class="th-detail-item"><span>Email address</span><strong>{{ user.email }}</strong></div>
+          <div class="th-detail-item"><span>Registration date</span><strong>{{ user.date_joined|date:"M d, Y" }}</strong></div>
+          <div class="th-detail-item"><span>Last sign in</span><strong>{{ user.last_login|date:"M d, Y H:i"|default:"First session" }}</strong></div>
+          <div class="th-detail-item"><span>Phone</span><strong>{{ profile.phone|default:"Not provided" }}</strong></div>
+          <div class="th-detail-item"><span>Marketing updates</span><strong>{% if profile.marketing_consent %}Subscribed{% else %}Not subscribed{% endif %}</strong></div>
+        </div>
+        {% if not profile.is_email_verified %}
+          <form method="post" action="{% url 'account_resend_verification' %}" class="th-inline-form" style="margin-top:18px;">
+            {% csrf_token %}
+            <button type="submit" class="th-btn th-btn-secondary">Resend verification email</button>
+          </form>
+        {% endif %}
+      </section>
+
+      <section class="th-panel">
+        <div class="th-card-header">
+          <div>
+            <h2>Orders &amp; history</h2>
+            <p>Purchase records will appear here when checkout is available.</p>
+          </div>
+        </div>
+        <div class="th-empty">No orders have been recorded for this account yet.</div>
+      </section>
+
+      <section class="th-panel">
+        <div class="th-card-header">
+          <div>
+            <h2>Recent email activity</h2>
+            <p>Account and marketing emails delivered to this address.</p>
+          </div>
+          <span class="th-badge th-badge-neutral">{{ email_count }} total</span>
+        </div>
+        {% if email_sends %}
+          <div class="th-table-wrap">
+            <table class="th-table">
+              <thead><tr><th>Date</th><th>Subject</th><th>Status</th></tr></thead>
+              <tbody>
+                {% for item in email_sends %}
+                  <tr>
+                    <td>{{ item.created_at|date:"M d, Y H:i" }}</td>
+                    <td>{{ item.subject }}</td>
+                    <td>{{ item.get_status_display }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="th-empty">No email activity has been recorded yet.</div>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+</section>
+{% endblock %}

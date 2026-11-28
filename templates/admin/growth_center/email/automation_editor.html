@@ -1,0 +1,21 @@
+{% extends "admin/growth_center/email/base.html" %}
+
+{% block email_content %}
+  <section class="ge-panel">
+    <h2>{{ automation.name|default:"New automation" }}</h2>
+    <form method="post" class="ge-form">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="ge-field">
+          {{ field.label_tag }}{{ field }}
+          {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+          {% for error in field.errors %}<span class="helptext" style="color:#a51d36;">{{ error }}</span>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="ge-actions">
+        <button type="submit">Save automation</button>
+        <a class="ge-button secondary" href="{% url 'admin:growth-email-automations' %}">Cancel</a>
+      </div>
+    </form>
+  </section>
+{% endblock %}

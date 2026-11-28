@@ -803,6 +803,18 @@ class CoreAdminMenuTests(TestCase):
             ('growth_center', 'social'): 'share-2',
             ('growth_center', 'contentmarketing'): 'file-text',
             ('growth_center', 'conversiontracking'): 'target',
+            ('growth_center', 'userdata'): 'users',
+            ('growth_center', 'emailmarketing'): 'mail',
+            ('growth_center', 'emaildashboard'): 'bar-chart',
+            ('growth_center', 'emailcampaigns'): 'megaphone',
+            ('growth_center', 'emailtemplates'): 'file-text',
+            ('growth_center', 'emailsubscribers'): 'users',
+            ('growth_center', 'emailsegments'): 'list',
+            ('growth_center', 'emailautomations'): 'zap',
+            ('growth_center', 'emailannouncements'): 'inbox',
+            ('growth_center', 'emailanalytics'): 'bar-chart',
+            ('growth_center', 'emailhistory'): 'clock',
+            ('growth_center', 'emailsettings'): 'settings',
             ('growth_center', 'seosettings'): 'search',
             ('growth_center', 'pageseo'): 'file-search',
         }
@@ -818,12 +830,19 @@ class CoreAdminMenuTests(TestCase):
                 key = (app['app_label'], model['object_name'].lower())
                 self.assertEqual(model['icon_name'], expected_models[key])
                 self.assertIn('<svg class="admin-menu-icon', model['icon_svg'])
+                for child in model.get('children', []):
+                    child_key = (app['app_label'], child['object_name'].lower())
+                    self.assertEqual(child['icon_name'], expected_models[child_key])
+                    self.assertIn('<svg class="admin-menu-icon', child['icon_svg'])
 
     def test_sidebar_renders_exactly_one_icon_per_section_and_item(self):
         request = RequestFactory().get('/admin/')
         request.user = self.user
         apps = admin.site.get_app_list(request)
-        expected = sum(1 + len(app['models']) for app in apps)
+        expected = sum(
+            1 + len(app['models']) + sum(len(model.get('children', [])) for model in app['models'])
+            for app in apps
+        )
 
         html = self.client.get(reverse('admin:system-settings-index')).content.decode()
         nav = html.split('<nav class="sticky" id="nav-sidebar"', 1)[1].split('</nav>', 1)[0]
@@ -896,6 +915,51 @@ class CoreAdminMenuTests(TestCase):
         target = self.client.get(reverse('admin:growth-center-conversion'))
         self.assertEqual(target.status_code, 200)
         self.assertIn('class="model-conversiontracking current-model"', target.content.decode())
+
+    def test_user_data_and_email_marketing_are_visible_in_rendered_sidebar(self):
+        response = self.client.get(reverse('admin:growth-center-seo-settings'))
+        nav = response.content.decode().split('id="nav-sidebar"', 1)[1].split('</nav>', 1)[0]
+
+        self.assertIn('>User Data</a>', nav)
+        self.assertIn(f'href="{reverse("admin:growth-center-user-data")}"', nav)
+        self.assertIn('data-gc-submenu-toggle', nav)
+        self.assertIn('>Email Marketing</span>', nav)
+        self.assertIn('aria-controls="gc-submenu-growth_center-emailmarketing"', nav)
+        self.assertIn('id="gc-submenu-growth_center-emailmarketing" hidden', nav)
+        self.assertIn(f'href="{reverse("admin:growth-email-dashboard")}"', nav)
+        self.assertLess(nav.index('/admin/growth-center/conversion/'), nav.index('/admin/growth-center/user-data/'))
+        self.assertLess(nav.index('/admin/growth-center/user-data/'), nav.index('/admin/growth-center/email/'))
+
+    def test_email_marketing_submenu_contains_all_required_sections(self):
+        request = RequestFactory().get('/admin/')
+        request.user = self.user
+        apps = admin.site.get_app_list(request)
+        growth = next(app for app in apps if app['app_label'] == 'growth_center')
+        entry = next(model for model in growth['models'] if model['object_name'] == 'emailmarketing')
+        children = [child['name'] for child in entry['children']]
+
+        self.assertEqual(children, [
+            'Dashboard',
+            'Campaigns',
+            'Email Templates',
+            'Subscribers',
+            'Audience / Segments',
+            'Automated Emails',
+            'Plan Announcements',
+            'Email Analytics',
+            'Sending History',
+            'Email Settings',
+        ])
+        nav = self.client.get(reverse('admin:growth-email-dashboard')).content.decode().split('id="nav-sidebar"', 1)[1].split('</nav>', 1)[0]
+        for name in children:
+            self.assertIn(f'>{name}</a>', nav)
+
+    def test_email_marketing_submenu_toggle_script_is_available(self):
+        html = self.client.get(reverse('admin:index')).content.decode()
+
+        self.assertIn('data-gc-submenu-toggle', html)
+        self.assertIn('setSubmenu(toggle, !!(submenu && submenu.querySelector(\'.is-active\')))', html)
+        self.assertIn("setSubmenu(toggle, toggle.getAttribute('aria-expanded') !== 'true')", html)
 
     def test_staff_sees_analytics_sidebar_link(self):
         from django.contrib.auth.models import Permission

@@ -97,6 +97,20 @@ DATABASES = {
 }
 
 
+AUTHENTICATION_BACKENDS = [
+    'core.auth_backends.EmailBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+
+LOGIN_URL = 'account_login'
+LOGIN_REDIRECT_URL = 'account_dashboard'
+LOGOUT_REDIRECT_URL = 'home'
+
+SESSION_EXPIRE_AT_BROWSER_CLOSE = os.environ.get(
+    'DJANGO_SESSION_EXPIRE_AT_BROWSER_CLOSE', 'false'
+).lower() in {'1', 'true', 'yes', 'on'}
+SESSION_COOKIE_AGE = int(os.environ.get('DJANGO_SESSION_COOKIE_AGE', '1209600'))
+
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 
@@ -115,6 +129,24 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+
+EMAIL_BACKEND = os.environ.get(
+    'DJANGO_EMAIL_BACKEND',
+    'django.core.mail.backends.console.EmailBackend' if DEBUG else 'django.core.mail.backends.smtp.EmailBackend',
+)
+EMAIL_HOST = os.environ.get('DJANGO_EMAIL_HOST', '').strip()
+EMAIL_PORT = int(os.environ.get('DJANGO_EMAIL_PORT', '587'))
+EMAIL_HOST_USER = os.environ.get('DJANGO_EMAIL_HOST_USER', '').strip()
+EMAIL_HOST_PASSWORD = os.environ.get('DJANGO_EMAIL_HOST_PASSWORD', '')
+EMAIL_USE_TLS = os.environ.get('DJANGO_EMAIL_USE_TLS', 'true').lower() in {'1', 'true', 'yes', 'on'}
+EMAIL_USE_SSL = os.environ.get('DJANGO_EMAIL_USE_SSL', 'false').lower() in {'1', 'true', 'yes', 'on'}
+EMAIL_TIMEOUT = int(os.environ.get('DJANGO_EMAIL_TIMEOUT', '20'))
+DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL', 'ThemeHaven <no-reply@themehaven.in>').strip()
+SERVER_EMAIL = os.environ.get('DJANGO_SERVER_EMAIL', DEFAULT_FROM_EMAIL).strip()
+SITE_BASE_URL = os.environ.get('THEMEHAVEN_SITE_BASE_URL', '').strip().rstrip('/')
+
+EMAIL_MAX_RETRIES = int(os.environ.get('DJANGO_EMAIL_MAX_RETRIES', '2'))
+EMAIL_BATCH_SIZE = int(os.environ.get('DJANGO_EMAIL_BATCH_SIZE', '200'))
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/

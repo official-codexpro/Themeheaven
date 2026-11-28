@@ -1,0 +1,42 @@
+{% extends "accounts/base.html" %}
+{% block title %}My Profile — ThemeHaven{% endblock %}
+{% block account_content %}
+<section class="th-account">
+  <div class="th-account-header">
+    <div>
+      <p class="th-auth-eyebrow">My Account</p>
+      <h1>My Profile</h1>
+      <p>Keep your contact information accurate and up to date.</p>
+    </div>
+  </div>
+  <div class="th-account-grid">
+    {% include "accounts/_nav.html" %}
+    <div class="th-account-content">
+      <section class="th-panel">
+        <div class="th-card-header">
+          <div><h2>Profile information</h2><p>Changing your email address requires a new verification.</p></div>
+        </div>
+        <form method="post" class="th-form-grid">
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="th-form-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+          {% for field in form %}
+            <label class="th-field">
+              <span>{{ field.label }}</span>
+              {{ field }}
+              {{ field.errors }}
+            </label>
+          {% endfor %}
+          <div><button type="submit" class="th-btn">Save profile</button></div>
+        </form>
+      </section>
+      <section class="th-panel">
+        <div class="th-card-header"><div><h2>Account details</h2></div></div>
+        <div class="th-detail-grid">
+          <div class="th-detail-item"><span>Member since</span><strong>{{ user.date_joined|date:"M d, Y" }}</strong></div>
+          <div class="th-detail-item"><span>Email status</span><strong>{% if profile.is_email_verified %}Verified{% else %}Pending verification{% endif %}</strong></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>
+{% endblock %}

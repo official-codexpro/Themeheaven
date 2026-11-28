@@ -23,6 +23,18 @@ MODEL_ICON_NAMES = {
     ('growth_center', 'social'): 'share-2',
     ('growth_center', 'contentmarketing'): 'file-text',
     ('growth_center', 'conversiontracking'): 'target',
+    ('growth_center', 'userdata'): 'users',
+    ('growth_center', 'emailmarketing'): 'mail',
+    ('growth_center', 'emaildashboard'): 'bar-chart',
+    ('growth_center', 'emailcampaigns'): 'megaphone',
+    ('growth_center', 'emailtemplates'): 'file-text',
+    ('growth_center', 'emailsubscribers'): 'users',
+    ('growth_center', 'emailsegments'): 'list',
+    ('growth_center', 'emailautomations'): 'zap',
+    ('growth_center', 'emailannouncements'): 'inbox',
+    ('growth_center', 'emailanalytics'): 'bar-chart',
+    ('growth_center', 'emailhistory'): 'clock',
+    ('growth_center', 'emailsettings'): 'settings',
     ('growth_center', 'seosettings'): 'search',
     ('growth_center', 'pageseo'): 'file-search',
 }
@@ -99,6 +111,11 @@ _LUCIDE_PATHS = {
     ),
     'user': '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
     'layout-grid': '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    'mail': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    'inbox': '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>',
+    'list': '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
+    'zap': '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+    'clock': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 }
 
 _ICONS = {
@@ -143,4 +160,9 @@ def apply_admin_icons(apps):
             model_icon_name = MODEL_ICON_NAMES.get(model_key, FALLBACK_ICON_NAME)
             model['icon_name'] = model_icon_name
             model['icon_svg'] = icon_svg(model_icon_name)
+            for child in model.get('children', []):
+                child_key = (app_label, str(child.get('object_name', '')).lower())
+                child_icon_name = MODEL_ICON_NAMES.get(child_key, FALLBACK_ICON_NAME)
+                child['icon_name'] = child_icon_name
+                child['icon_svg'] = icon_svg(child_icon_name)
     return apps

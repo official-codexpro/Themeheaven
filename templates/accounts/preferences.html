@@ -1,0 +1,34 @@
+{% extends "accounts/base.html" %}
+{% block title %}Email Preferences — ThemeHaven{% endblock %}
+{% block account_content %}
+<section class="th-account">
+  <div class="th-account-header">
+    <div>
+      <p class="th-auth-eyebrow">My Account</p>
+      <h1>Email Preferences</h1>
+      <p>Choose whether you want to receive marketing updates from ThemeHaven.</p>
+    </div>
+  </div>
+  <div class="th-account-grid">
+    {% include "accounts/_nav.html" %}
+    <div class="th-account-content">
+      <section class="th-panel">
+        <form method="post" class="th-form-grid">
+          {% csrf_token %}
+          <label class="th-field-checkbox">
+            {{ form.marketing_consent }}
+            <span>{{ form.marketing_consent.label }}</span>
+          </label>
+          <div><button type="submit" class="th-btn">Save preferences</button></div>
+        </form>
+        <div class="th-detail-grid" style="margin-top:20px;">
+          <div class="th-detail-item"><span>Current status</span><strong>{% if profile.marketing_consent %}Subscribed{% else %}Not subscribed{% endif %}</strong></div>
+          <div class="th-detail-item"><span>Consent recorded</span><strong>{{ profile.consent_at|date:"M d, Y H:i"|default:"—" }}</strong></div>
+          <div class="th-detail-item"><span>Unsubscribed</span><strong>{{ profile.unsubscribed_at|date:"M d, Y H:i"|default:"—" }}</strong></div>
+        </div>
+        <p class="th-auth-intro" style="margin-top:20px;">You can also unsubscribe instantly using the link in any marketing email. Account-related emails such as password resets are always sent regardless of this preference.</p>
+      </section>
+    </div>
+  </div>
+</section>
+{% endblock %}

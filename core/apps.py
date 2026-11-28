@@ -74,6 +74,37 @@ class CoreConfig(AppConfig):
                 'view_only': False,
             }
 
+        def user_data_entry():
+            return {
+                'name': 'User Data',
+                'object_name': 'userdata',
+                'admin_url': reverse('admin:growth-center-user-data'),
+                'add_url': None,
+                'view_only': True,
+            }
+
+        def email_marketing_entry():
+            children = [
+                {'name': 'Dashboard', 'object_name': 'emaildashboard', 'admin_url': reverse('admin:growth-email-dashboard')},
+                {'name': 'Campaigns', 'object_name': 'emailcampaigns', 'admin_url': reverse('admin:growth-email-campaigns'), 'add_url': reverse('admin:growth-email-campaign-create')},
+                {'name': 'Email Templates', 'object_name': 'emailtemplates', 'admin_url': reverse('admin:growth-email-templates'), 'add_url': reverse('admin:growth-email-template-create')},
+                {'name': 'Subscribers', 'object_name': 'emailsubscribers', 'admin_url': reverse('admin:growth-email-subscribers')},
+                {'name': 'Audience / Segments', 'object_name': 'emailsegments', 'admin_url': reverse('admin:growth-email-segments'), 'add_url': reverse('admin:growth-email-segment-create')},
+                {'name': 'Automated Emails', 'object_name': 'emailautomations', 'admin_url': reverse('admin:growth-email-automations'), 'add_url': reverse('admin:growth-email-automation-create')},
+                {'name': 'Plan Announcements', 'object_name': 'emailannouncements', 'admin_url': reverse('admin:growth-email-announcements')},
+                {'name': 'Email Analytics', 'object_name': 'emailanalytics', 'admin_url': reverse('admin:growth-email-analytics')},
+                {'name': 'Sending History', 'object_name': 'emailhistory', 'admin_url': reverse('admin:growth-email-history')},
+                {'name': 'Email Settings', 'object_name': 'emailsettings', 'admin_url': reverse('admin:growth-email-settings')},
+            ]
+            return {
+                'name': 'Email Marketing',
+                'object_name': 'emailmarketing',
+                'admin_url': reverse('admin:growth-email-dashboard'),
+                'add_url': None,
+                'view_only': False,
+                'children': children,
+            }
+
         def seo_settings_entry():
             return {
                 'name': 'SEO Settings',
@@ -96,7 +127,7 @@ class CoreConfig(AppConfig):
             if not getattr(user, 'is_staff', False):
                 return
             try:
-                entries = [analytics_entry(), campaigns_entry(), social_media_entry(), content_marketing_entry(), conversion_entry(), seo_settings_entry(), page_seo_entry()]
+                entries = [analytics_entry(), campaigns_entry(), social_media_entry(), content_marketing_entry(), conversion_entry(), user_data_entry(), email_marketing_entry(), seo_settings_entry(), page_seo_entry()]
             except NoReverseMatch:
                 return
             for app in apps:
@@ -234,9 +265,11 @@ class CoreConfig(AppConfig):
                 social_template_action,
             )
 
+            from growth_center.email_urls import get_admin_urlpatterns
+
             from .settings_views import settings_category, settings_index
 
-            custom_urls = [
+            custom_urls = get_admin_urlpatterns(self) + [
                 path('settings/', self.admin_view(settings_index), name='system-settings-index'),
                 path('settings/<slug:slug>/', self.admin_view(settings_category), name='system-settings-category'),
                 path(

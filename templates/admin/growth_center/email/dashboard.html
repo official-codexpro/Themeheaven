@@ -1,0 +1,71 @@
+{% extends "admin/growth_center/email/base.html" %}
+
+{% block email_content %}
+  <div class="ge-grid">
+    <div class="ge-card"><span>Subscribers opted in</span><strong>{{ subscriber_count }}</strong></div>
+    <div class="ge-card"><span>Marketing emails sent</span><strong>{{ marketing_sent }}</strong></div>
+    <div class="ge-card"><span>Open rate</span><strong>{{ open_rate }}%</strong></div>
+    <div class="ge-card"><span>Click rate</span><strong>{{ click_rate }}%</strong></div>
+    <div class="ge-card"><span>Awaiting approval</span><strong>{{ pending_count }}</strong></div>
+    <div class="ge-card"><span>Scheduled / due</span><strong>{{ due_count }}</strong></div>
+    <div class="ge-card"><span>Failed deliveries</span><strong>{{ failed }}</strong></div>
+    <div class="ge-card"><span>All recorded emails</span><strong>{{ total_sent }}</strong></div>
+  </div>
+
+  <section class="ge-panel">
+    <h2>Delivery configuration</h2>
+    <p class="ge-help">Backend: <span class="ge-code">{{ smtp.backend }}</span></p>
+    {% if smtp.console %}
+      <p class="ge-help">Console/development backend active. Configure SMTP environment variables for production delivery.</p>
+    {% else %}
+      <p class="ge-help">SMTP host: <span class="ge-code">{{ smtp.host }}:{{ smtp.port }}</span> · From: <span class="ge-code">{{ smtp.from_email }}</span></p>
+    {% endif %}
+    <p class="ge-help">Public site URL: <span class="ge-code">{{ smtp.site_url|default:"not configured" }}</span></p>
+    <p><a class="ge-button" href="{% url 'admin:growth-email-settings' %}">Open email settings</a></p>
+  </section>
+
+  <section class="ge-panel">
+    <h2>Recent campaigns</h2>
+    {% if campaigns %}
+      <table class="ge-table">
+        <thead><tr><th>Campaign</th><th>Status</th><th>Sent</th><th>Created</th><th></th></tr></thead>
+        <tbody>
+          {% for campaign in campaigns %}
+            <tr>
+              <td>{{ campaign.name }}<br><span class="ge-help">{{ campaign.subject }}</span></td>
+              <td><span class="ge-badge {% if campaign.status == 'sent' %}is-sent{% endif %}">{{ campaign.get_status_display }}</span></td>
+              <td>{{ campaign.sent_count }}</td>
+              <td>{{ campaign.created_at|date:"M d, Y H:i" }}</td>
+              <td><a href="{% url 'admin:growth-email-campaign-detail' campaign.campaign_key %}">Open</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ge-empty">No campaigns yet. Create one to start sending approved emails.</div>
+    {% endif %}
+    <p><a class="ge-button" href="{% url 'admin:growth-email-campaign-create' %}">Create campaign</a></p>
+  </section>
+
+  <section class="ge-panel">
+    <h2>Recent delivery activity</h2>
+    {% if recent_sends %}
+      <table class="ge-table">
+        <thead><tr><th>Recipient</th><th>Subject</th><th>Purpose</th><th>Status</th><th>When</th></tr></thead>
+        <tbody>
+          {% for send in recent_sends %}
+            <tr>
+              <td>{{ send.email }}</td>
+              <td>{{ send.subject }}</td>
+              <td>{{ send.get_purpose_display }}</td>
+              <td><span class="ge-badge {% if send.status == 'sent' %}is-sent{% elif send.status == 'failed' %}is-failed{% endif %}">{{ send.get_status_display }}</span></td>
+              <td>{{ send.created_at|date:"M d, Y H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ge-empty">No emails have been recorded yet.</div>
+    {% endif %}
+  </section>
+{% endblock %}

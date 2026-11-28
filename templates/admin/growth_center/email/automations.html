@@ -1,0 +1,39 @@
+{% extends "admin/growth_center/email/base.html" %}
+
+{% block email_content %}
+  <section class="ge-panel">
+    <div class="ge-toolbar"><a class="ge-button" href="{% url 'admin:growth-email-automation-create' %}">New automation</a></div>
+    {% if automations %}
+      <table class="ge-table">
+        <thead><tr><th>Automation</th><th>Trigger</th><th>Template</th><th>Delay</th><th>Active</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for automation in automations %}
+            <tr>
+              <td><strong>{{ automation.name }}</strong><br><span class="ge-help">{{ automation.automation_key }}</span></td>
+              <td>{{ automation.get_trigger_display }}</td>
+              <td>{{ automation.template.name|default:"First matching template" }}</td>
+              <td>{{ automation.delay_minutes }} minutes</td>
+              <td><span class="ge-badge {% if automation.is_active %}is-active{% endif %}">{{ automation.is_active|yesno:"Active,Inactive" }}</span></td>
+              <td>
+                <div class="ge-actions">
+                  <a class="ge-button secondary" href="{% url 'admin:growth-email-automation-edit' automation.automation_key %}">Edit</a>
+                  <form method="post" action="{% url 'admin:growth-email-automation-action' automation.automation_key %}">
+                    {% csrf_token %}<input type="hidden" name="action" value="toggle"><button type="submit" class="secondary">Toggle</button>
+                  </form>
+                  <form method="post" action="{% url 'admin:growth-email-automation-action' automation.automation_key %}">
+                    {% csrf_token %}<input type="hidden" name="action" value="run"><button type="submit" class="secondary">Run now</button>
+                  </form>
+                  <form method="post" action="{% url 'admin:growth-email-automation-action' automation.automation_key %}" onsubmit="return confirm('Delete this automation?');">
+                    {% csrf_token %}<input type="hidden" name="action" value="delete"><button type="submit" class="danger">Delete</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ge-empty">No automated emails configured.</div>
+    {% endif %}
+  </section>
+{% endblock %}

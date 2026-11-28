@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'css/growth_center.css' %}">
+  <link rel="stylesheet" href="{% static 'css/growth_email.css' %}">
+{% endblock %}
+
+{% block content %}
+  <div class="gc-shell ge-shell">
+    <header class="ge-header">
+      <div>
+        <p class="ge-eyebrow">GROWTH CENTER</p>
+        <h1>{{ title }}</h1>
+        {% if subtitle %}<p class="ge-summary">{{ subtitle }}</p>{% endif %}
+      </div>
+    </header>
+
+    <nav class="ge-nav" aria-label="Email marketing sections">
+      <a href="{% url 'admin:growth-email-dashboard' %}"{% if section == 'dashboard' %} class="is-active" aria-current="page"{% endif %}>Dashboard</a>
+      <a href="{% url 'admin:growth-email-campaigns' %}"{% if section == 'campaigns' %} class="is-active" aria-current="page"{% endif %}>Campaigns</a>
+      <a href="{% url 'admin:growth-email-templates' %}"{% if section == 'templates' %} class="is-active" aria-current="page"{% endif %}>Email Templates</a>
+      <a href="{% url 'admin:growth-email-subscribers' %}"{% if section == 'subscribers' %} class="is-active" aria-current="page"{% endif %}>Subscribers</a>
+      <a href="{% url 'admin:growth-email-segments' %}"{% if section == 'segments' %} class="is-active" aria-current="page"{% endif %}>Audience / Segments</a>
+      <a href="{% url 'admin:growth-email-automations' %}"{% if section == 'automations' %} class="is-active" aria-current="page"{% endif %}>Automated Emails</a>
+      <a href="{% url 'admin:growth-email-announcements' %}"{% if section == 'announcements' %} class="is-active" aria-current="page"{% endif %}>Plan Announcements</a>
+      <a href="{% url 'admin:growth-email-analytics' %}"{% if section == 'analytics' %} class="is-active" aria-current="page"{% endif %}>Email Analytics</a>
+      <a href="{% url 'admin:growth-email-history' %}"{% if section == 'history' %} class="is-active" aria-current="page"{% endif %}>Sending History</a>
+      <a href="{% url 'admin:growth-email-settings' %}"{% if section == 'settings' %} class="is-active" aria-current="page"{% endif %}>Email Settings</a>
+      <a href="{% url 'admin:growth-center-user-data' %}"{% if section == 'user-data' %} class="is-active" aria-current="page"{% endif %}>User Data</a>
+    </nav>
+
+    {% block email_content %}{% endblock %}
+  </div>
+{% endblock %}

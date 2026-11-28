@@ -286,3 +286,77 @@ html[data-color-theme="dark"] {
     font-size: 12px;
   }
 }
+
+.gc-admin-submenu-row > td {
+  padding: 0 12px 8px 32px;
+}
+
+.gc-admin-submenu {
+  margin: 0;
+  padding: 0 0 0 10px;
+  list-style: none;
+  border-left: 2px solid rgba(139, 53, 245, 0.28);
+}
+
+.gc-admin-submenu li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.gc-admin-submenu li.is-active {
+  background: rgba(139, 53, 245, 0.12);
+}
+
+.gc-admin-submenu li a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--body-fg, #1f2328);
+  text-decoration: none;
+}
+
+.gc-admin-submenu li a:hover,
+.gc-admin-submenu li.is-active a {
+  color: #8B35F5;
+}
+
+.gc-admin-submenu li .addlink {
+  margin-left: auto;
+  font-weight: 700;
+}
+
+.gc-admin-submenu-row[hidden] {
+  display: none !important;
+}
+
+.gc-submenu-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link-fg, var(--body-fg, #1f2328));
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gc-submenu-toggle:hover,
+.gc-submenu-toggle:focus-visible {
+  color: #8B35F5;
+}
+
+.gc-submenu-chevron {
+  margin-left: auto;
+  transition: transform 0.15s ease;
+}
+
+.gc-submenu-toggle[aria-expanded="true"] .gc-submenu-chevron {
+  transform: rotate(90deg);
+}

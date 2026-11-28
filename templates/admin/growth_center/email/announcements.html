@@ -1,0 +1,49 @@
+{% extends "admin/growth_center/email/base.html" %}
+
+{% block email_content %}
+  <section class="ge-panel">
+    <form method="get" class="ge-toolbar">
+      <select name="status">
+        <option value="">All statuses</option>
+        {% for value, label in status_choices %}<option value="{{ value }}"{% if status_filter == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="secondary">Filter</button>
+    </form>
+
+    {% if announcements %}
+      <table class="ge-table">
+        <thead><tr><th>Plan / product</th><th>Source</th><th>Campaign</th><th>Status</th><th>Published</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for announcement in announcements %}
+            <tr>
+              <td><strong>{{ announcement.source_title }}</strong><br><span class="ge-help">{{ announcement.price_label }}</span></td>
+              <td>{{ announcement.get_source_kind_display }} #{{ announcement.source_id }}</td>
+              <td>{{ announcement.campaign.name|default:"—" }}</td>
+              <td><span class="ge-badge {% if announcement.status == 'sent' %}is-sent{% endif %}">{{ announcement.get_status_display }}</span></td>
+              <td>{{ announcement.published_at|date:"M d, Y H:i"|default:"—" }}</td>
+              <td>
+                <div class="ge-actions">
+                  <a class="ge-button secondary" href="{% url 'admin:growth-email-announcement-edit' announcement.announcement_key %}">Edit</a>
+                  <form method="post" action="{% url 'admin:growth-email-announcement-action' announcement.announcement_key %}">
+                    {% csrf_token %}<input type="hidden" name="action" value="prepare"><button type="submit" class="secondary">Prepare campaign</button>
+                  </form>
+                  <form method="post" action="{% url 'admin:growth-email-announcement-action' announcement.announcement_key %}">
+                    {% csrf_token %}<input type="hidden" name="action" value="approve"><button type="submit" class="secondary">Approve</button>
+                  </form>
+                  <form method="post" action="{% url 'admin:growth-email-announcement-action' announcement.announcement_key %}" onsubmit="return confirm('Send this announcement to opted-in subscribers?');">
+                    {% csrf_token %}<input type="hidden" name="action" value="send"><button type="submit">Send</button>
+                  </form>
+                  <form method="post" action="{% url 'admin:growth-email-announcement-action' announcement.announcement_key %}">
+                    {% csrf_token %}<input type="hidden" name="action" value="archive"><button type="submit" class="danger">Archive</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ge-empty">No plan announcements yet. Publishing an active plan creates one automatically.</div>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -18,7 +18,12 @@
           {% with model_name=model.object_name|lower %}
             <tr class="model-{{ model_name }}{% if model.admin_url in request.path|urlencode %} current-model{% endif %}">
               <th scope="row" id="{{ app.app_label }}-{{ model_name }}">
-                {% if model.admin_url %}
+                {% if model.children %}
+                  <button type="button" class="gc-submenu-toggle" data-gc-submenu-toggle aria-expanded="false" aria-controls="gc-submenu-{{ app.app_label }}-{{ model_name }}">
+                    {{ model.icon_svg }}<span>{{ model.name }}</span>
+                    <svg class="gc-submenu-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                {% elif model.admin_url %}
                   <a href="{{ model.admin_url }}"{% if model.admin_url in request.path|urlencode %} aria-current="page"{% endif %}>{{ model.icon_svg }}{{ model.name }}</a>
                 {% else %}
                   {{ model.icon_svg }}{{ model.name }}
@@ -41,6 +46,20 @@
                 <td></td>
               {% endif %}
             </tr>
+            {% if model.children %}
+              <tr class="model-{{ model_name }}-children gc-admin-submenu-row" id="gc-submenu-{{ app.app_label }}-{{ model_name }}" hidden>
+                <td colspan="3">
+                  <ul class="gc-admin-submenu">
+                    {% for child in model.children %}
+                      <li class="{% if child.admin_url in request.path|urlencode %}is-active{% endif %}">
+                        <a href="{{ child.admin_url }}"{% if child.admin_url in request.path|urlencode %} aria-current="page"{% endif %}>{{ child.icon_svg }}{{ child.name }}</a>
+                        {% if child.add_url %}<a href="{{ child.add_url }}" class="addlink">+</a>{% endif %}
+                      </li>
+                    {% endfor %}
+                  </ul>
+                </td>
+              </tr>
+            {% endif %}
           {% endwith %}
         {% endfor %}
       </table>

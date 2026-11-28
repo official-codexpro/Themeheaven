@@ -1,0 +1,8 @@
+{% with current=request.resolver_match.url_name %}
+<nav class="th-account-nav" aria-label="Account sections">
+  <a href="{% url 'account_dashboard' %}" class="{% if current == 'account_dashboard' %}is-active{% endif %}">Overview</a>
+  <a href="{% url 'account_profile' %}" class="{% if current == 'account_profile' %}is-active{% endif %}">My Profile</a>
+  <a href="{% url 'account_preferences' %}" class="{% if current == 'account_preferences' %}is-active{% endif %}">Email Preferences</a>
+  <a href="{% url 'account_password_change' %}" class="{% if current == 'account_password_change' %}is-active{% endif %}">Password</a>
+</nav>
+{% endwith %}

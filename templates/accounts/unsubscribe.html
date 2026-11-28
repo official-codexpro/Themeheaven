@@ -1,0 +1,14 @@
+{% extends "accounts/base.html" %}
+{% block title %}Unsubscribed — ThemeHaven{% endblock %}
+{% block account_content %}
+<section class="th-auth">
+  <p class="th-auth-eyebrow">Email preferences</p>
+  <h1>{% if valid %}You have been unsubscribed{% else %}Invalid unsubscribe link{% endif %}</h1>
+  {% if valid %}
+    <p class="th-auth-intro">{{ profile.user.email }} will no longer receive marketing emails from ThemeHaven. You can opt back in at any time from your account preferences.</p>
+  {% else %}
+    <p class="th-auth-intro">This link is invalid. Sign in to manage your email preferences.</p>
+  {% endif %}
+  <a class="th-btn" href="{% url 'home' %}">Back to Home</a>
+</section>
+{% endblock %}

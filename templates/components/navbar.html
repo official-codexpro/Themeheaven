@@ -17,7 +17,33 @@
         <span class="absolute right-0 top-0 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[var(--accent)] px-0.5 text-[9px] font-bold leading-none text-white sm:h-[17px] sm:min-w-[17px] sm:px-1 sm:text-[10px]">0</span>
       </a>
 
-      <a href="{% url 'admin:login' %}" class="hidden whitespace-nowrap rounded-full bg-[image:var(--accent-gradient)] px-[19px] py-[10px] text-[12px] font-semibold text-white shadow-[0_5px_20px_rgba(120,25,230,0.28)] transition hover:-translate-y-0.5 focus-visible:outline-offset-4 sm:inline-flex">Login / Sign Up</a>
+      {% if user.is_authenticated %}
+      <div class="th-account-menu hidden sm:block">
+        <button id="accountMenuToggle" type="button" class="th-account-trigger" aria-expanded="false" aria-controls="accountMenuDropdown" data-account-dropdown-toggle>
+          <span class="th-account-avatar-sm">{% if user.first_name %}{{ user.first_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</span>
+          <span class="th-account-name">{{ user.first_name|default:user.username }}</span>
+          <svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
+        <div id="accountMenuDropdown" class="th-account-dropdown" data-account-dropdown hidden>
+          <div class="th-account-dropdown-head">
+            <strong>{{ user.get_full_name|default:user.first_name|default:user.username }}</strong>
+            <span>{{ user.email }}</span>
+          </div>
+          <a href="{% url 'account_dashboard' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"></path></svg>My Account</a>
+          <a href="{% url 'account_profile' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"></path></svg>My Profile</a>
+          <a href="{% url 'account_preferences' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path><circle cx="18" cy="18" r="2"></circle></svg>Email Preferences</a>
+          <form method="post" action="{% url 'account_logout' %}">
+            {% csrf_token %}
+            <button type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="m16 17 5-5-5-5m5 5H9"></path></svg>Logout</button>
+          </form>
+        </div>
+      </div>
+      {% else %}
+      <div class="th-auth-cluster hidden sm:flex">
+        <a href="{% url 'account_login' %}" class="whitespace-nowrap rounded-full border border-[var(--border-color)] px-4 py-2 text-[12px] font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">Login</a>
+        <a href="{% url 'account_signup' %}" class="whitespace-nowrap rounded-full bg-[image:var(--accent-gradient)] px-[19px] py-[10px] text-[12px] font-semibold text-white shadow-[0_5px_20px_rgba(120,25,230,0.28)] transition hover:-translate-y-0.5 focus-visible:outline-offset-4">Sign Up</a>
+      </div>
+      {% endif %}
       <button id="mobileMenuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileNavigation" class="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-color)] text-[var(--text-primary)] transition duration-300 hover:border-[var(--border-hover)] hover:text-[var(--accent)] active:scale-95 focus-visible:outline-offset-2 sm:h-10 sm:w-10 xl:hidden">
         <svg id="mobileMenuIcon" class="h-[18px] w-[18px] sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
       </button>
@@ -119,9 +145,28 @@
         <span class="flex-1" data-theme-label>Light mode</span>
       </button>
       {% endif %}
-      <a href="{% url 'admin:login' %}" class="mobile-nav-item [--stagger:5] mt-3 flex items-center justify-center rounded-full bg-[image:var(--accent-gradient)] px-4 py-3 text-sm font-semibold text-white shadow-[0_6px_20px_rgba(120,25,230,0.24)] transition hover:brightness-110 active:scale-[0.99] sm:hidden">
-        Login / Sign Up
-      </a>
+      {% if user.is_authenticated %}
+      <div class="mobile-nav-item [--stagger:5] th-mobile-auth mt-3 sm:hidden">
+        <div class="th-mobile-auth-summary">
+          <span class="th-account-avatar-sm">{% if user.first_name %}{{ user.first_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</span>
+          <span class="truncate">{{ user.first_name|default:user.username }}</span>
+        </div>
+        <div class="th-mobile-auth-links">
+          <a href="{% url 'account_dashboard' %}" class="flex min-h-[44px] items-center rounded-lg px-4 py-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--accent)]">My Account</a>
+          <a href="{% url 'account_profile' %}" class="flex min-h-[44px] items-center rounded-lg px-4 py-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--accent)]">My Profile</a>
+          <a href="{% url 'account_preferences' %}" class="flex min-h-[44px] items-center rounded-lg px-4 py-3 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--accent)]">Email Preferences</a>
+          <form method="post" action="{% url 'account_logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="flex min-h-[44px] w-full items-center rounded-lg px-4 py-3 text-left text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-card-hover)] hover:text-[var(--accent)]">Logout</button>
+          </form>
+        </div>
+      </div>
+      {% else %}
+      <div class="mobile-nav-item [--stagger:5] grid grid-cols-2 gap-2 mt-3 sm:hidden">
+        <a href="{% url 'account_login' %}" class="flex min-h-[44px] items-center justify-center rounded-full border border-[var(--border-color)] px-4 py-3 text-sm font-semibold text-[var(--text-primary)]">Login</a>
+        <a href="{% url 'account_signup' %}" class="flex min-h-[44px] items-center justify-center rounded-full bg-[image:var(--accent-gradient)] px-4 py-3 text-sm font-semibold text-white">Sign Up</a>
+      </div>
+      {% endif %}
     </div>
   </div>
 </nav>
@@ -196,5 +241,27 @@
   const updateScrollState = () => navbar.classList.toggle("is-scrolled", window.scrollY > 12);
   window.addEventListener("scroll", updateScrollState, { passive: true });
   updateScrollState();
+
+  const accountToggle = document.getElementById("accountMenuToggle");
+  const accountDropdown = document.getElementById("accountMenuDropdown");
+  const setAccountMenu = (open) => {
+    if (!accountDropdown || !accountToggle) return;
+    accountDropdown.hidden = !open;
+    accountToggle.setAttribute("aria-expanded", String(open));
+  };
+  accountToggle?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    setAccountMenu(accountDropdown.hidden);
+  });
+  accountDropdown?.addEventListener("click", (event) => event.stopPropagation());
+  document.addEventListener("click", (event) => {
+    if (accountDropdown && !accountDropdown.hidden && !event.target.closest(".th-account-menu")) setAccountMenu(false);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && accountDropdown && !accountDropdown.hidden) {
+      setAccountMenu(false);
+      accountToggle?.focus();
+    }
+  });
 })();
 </script>

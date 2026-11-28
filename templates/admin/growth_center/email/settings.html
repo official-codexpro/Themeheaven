@@ -1,0 +1,33 @@
+{% extends "admin/growth_center/email/base.html" %}
+
+{% block email_content %}
+  <section class="ge-panel">
+    <h2>Sender and tracking settings</h2>
+    <form method="post" class="ge-form">
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="ge-field">
+          {{ field.label_tag }}{{ field }}
+          {% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}
+          {% for error in field.errors %}<span class="helptext" style="color:#a51d36;">{{ error }}</span>{% endfor %}
+        </div>
+      {% endfor %}
+      <div class="ge-actions"><button type="submit">Save email settings</button></div>
+    </form>
+  </section>
+
+  <section class="ge-panel">
+    <h2>SMTP / environment status</h2>
+    <table class="ge-table">
+      <tbody>
+        <tr><th>Email backend</th><td class="ge-code">{{ smtp.backend }}</td></tr>
+        <tr><th>Host</th><td class="ge-code">{{ smtp.host|default:"—" }}:{{ smtp.port|default:"—" }}</td></tr>
+        <tr><th>Username configured</th><td>{{ smtp.user_configured|yesno:"Yes,No" }}</td></tr>
+        <tr><th>Password configured</th><td>{{ smtp.password_configured|yesno:"Yes,No" }}</td></tr>
+        <tr><th>Default from</th><td class="ge-code">{{ smtp.from_email }}</td></tr>
+        <tr><th>Public site URL</th><td class="ge-code">{{ site_url }}</td></tr>
+      </tbody>
+    </table>
+    {% if smtp.console %}<p class="ge-help">Development console backend is active. Set the documented environment variables in production.</p>{% endif %}
+  </section>
+{% endblock %}

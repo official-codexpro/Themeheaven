@@ -1,0 +1,12 @@
+{% extends "base/base.html" %}
+
+{% block content %}
+  {% if messages %}
+    <div class="th-auth" style="max-width:1200px;padding-bottom:0;">
+      {% for message in messages %}
+        <div class="th-message {% if message.tags %}{{ message.tags }}{% endif %}" role="status">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% block account_content %}{% endblock %}
+{% endblock %}

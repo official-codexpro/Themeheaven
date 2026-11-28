@@ -1,0 +1,50 @@
+{% extends "admin/growth_center/email/base.html" %}
+
+{% block email_content %}
+  <div class="ge-grid">
+    <div class="ge-card"><span>Total registered users</span><strong>{{ total_users }}</strong></div>
+    <div class="ge-card"><span>Opted in to marketing</span><strong>{{ opted_in }}</strong></div>
+    <div class="ge-card"><span>Verified email addresses</span><strong>{{ verified }}</strong></div>
+  </div>
+
+  <section class="ge-panel">
+    <form method="get" class="ge-form">
+      <div class="ge-toolbar">
+        {{ filter_form.q }}
+        {{ filter_form.consent }}
+        {{ filter_form.verified }}
+        {{ filter_form.source }}
+        {{ filter_form.plan }}
+        {{ filter_form.from_date }}
+        {{ filter_form.to_date }}
+        <button type="submit" class="secondary">Filter</button>
+        <a class="ge-button secondary" href="{% url 'admin:growth-center-user-data' %}">Reset</a>
+      </div>
+      {% for field in filter_form %}
+        {% for error in field.errors %}<span class="helptext" style="color:#a51d36;">{{ field.label }}: {{ error }}</span>{% endfor %}
+      {% endfor %}
+    </form>
+
+    {% if profiles %}
+      <table class="ge-table">
+        <thead><tr><th>User</th><th>Phone</th><th>Consent</th><th>Verified</th><th>Source</th><th>Tags / plan interest</th><th>Joined</th><th></th></tr></thead>
+        <tbody>
+          {% for profile in profiles %}
+            <tr>
+              <td><strong>{{ profile.user.email }}</strong><br><span class="ge-help">{{ profile.user.get_full_name|default:"—" }}</span></td>
+              <td>{{ profile.phone|default:"—" }}</td>
+              <td><span class="ge-badge {% if profile.is_subscribed %}is-active{% else %}is-failed{% endif %}">{{ profile.is_subscribed|yesno:"Opted in,Opted out" }}</span></td>
+              <td>{{ profile.is_email_verified|yesno:"Yes,No" }}</td>
+              <td>{{ profile.source }}</td>
+              <td>{{ profile.tags|default:"—" }}</td>
+              <td>{{ profile.user.date_joined|date:"M d, Y" }}</td>
+              <td><a href="{% url 'admin:growth-user-data-detail' profile.user_id %}">Open</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ge-empty">No registered users match the current filters.</div>
+    {% endif %}
+  </section>
+{% endblock %}

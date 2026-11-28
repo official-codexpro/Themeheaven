@@ -1,0 +1,80 @@
+{% extends "admin/growth_center/email/base.html" %}
+
+{% block email_content %}
+  <section class="ge-panel">
+    <div class="ge-toolbar">
+      <div>
+        <p class="ge-eyebrow">{{ campaign.campaign_key }}</p>
+        <h2 style="margin:4px 0;">{{ campaign.name }}</h2>
+        <span class="ge-badge {% if campaign.status == 'sent' %}is-sent{% elif campaign.status == 'failed' %}is-failed{% endif %}">{{ campaign.get_status_display }}</span>
+        {% if campaign.approved_at %}<span class="ge-badge is-sent">Approved by {{ campaign.approved_by|default:"admin" }}</span>{% else %}<span class="ge-badge">Awaiting approval</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="ge-grid">
+      <div class="ge-card"><span>Recipients in segment</span><strong>{{ campaign.recipient_count }}</strong></div>
+      <div class="ge-card"><span>Sent</span><strong>{{ sent_count }}</strong></div>
+      <div class="ge-card"><span>Failed</span><strong>{{ failed_count }}</strong></div>
+      <div class="ge-card"><span>Opens / clicks</span><strong>{{ open_count }} / {{ click_count }}</strong></div>
+    </div>
+
+    <p class="ge-help">Subject: <strong>{{ campaign.subject }}</strong></p>
+    <p class="ge-help">Segment: {{ campaign.segment.name|default:"Not selected" }} · Template: {{ campaign.template.name|default:"Default wrapper" }}</p>
+
+    <h3>Content preview</h3>
+    <div class="ge-preview">{{ campaign.content_html|safe|default:"No campaign body content saved." }}</div>
+
+    <h3 style="margin-top:24px;">Actions</h3>
+    <div class="ge-actions">
+      {% if not campaign.approved_at %}
+        <form method="post" action="{% url 'admin:growth-email-campaign-action' campaign.campaign_key %}">
+          {% csrf_token %}<input type="hidden" name="action" value="approve"><button type="submit">Approve</button>
+        </form>
+      {% endif %}
+      <form method="post" action="{% url 'admin:growth-email-campaign-action' campaign.campaign_key %}">
+        {% csrf_token %}<input type="hidden" name="action" value="test"><button type="submit" class="secondary">Send test to me</button>
+      </form>
+      {% if not campaign.approved_at %}
+        <form method="post" action="{% url 'admin:growth-email-campaign-action' campaign.campaign_key %}">
+          {% csrf_token %}<input type="hidden" name="action" value="schedule">
+          <input type="datetime-local" name="scheduled_at" required aria-label="Schedule time">
+          <button type="submit" class="secondary">Schedule</button>
+        </form>
+      {% endif %}
+      {% if campaign.status != 'sent' and campaign.status != 'sending' %}
+        <form method="post" action="{% url 'admin:growth-email-campaign-action' campaign.campaign_key %}" onsubmit="return confirm('Send this approved campaign to all eligible subscribers?');">
+          {% csrf_token %}<input type="hidden" name="action" value="send"><button type="submit">Send now</button>
+        </form>
+        <a class="ge-button secondary" href="{% url 'admin:growth-email-campaign-edit' campaign.campaign_key %}">Edit</a>
+        <form method="post" action="{% url 'admin:growth-email-campaign-action' campaign.campaign_key %}">
+          {% csrf_token %}<input type="hidden" name="action" value="duplicate"><button type="submit" class="secondary">Duplicate</button>
+        </form>
+        <form method="post" action="{% url 'admin:growth-email-campaign-action' campaign.campaign_key %}" onsubmit="return confirm('Delete this campaign?');">
+          {% csrf_token %}<input type="hidden" name="action" value="delete"><button type="submit" class="danger">Delete</button>
+        </form>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="ge-panel">
+    <h2>Delivery records</h2>
+    {% if sends %}
+      <table class="ge-table">
+        <thead><tr><th>Recipient</th><th>Status</th><th>Opened</th><th>Clicked</th><th>When</th></tr></thead>
+        <tbody>
+          {% for send in sends %}
+            <tr>
+              <td>{{ send.email }}</td>
+              <td><span class="ge-badge {% if send.status == 'sent' %}is-sent{% elif send.status == 'failed' %}is-failed{% endif %}">{{ send.get_status_display }}</span></td>
+              <td>{{ send.opened_at|date:"M d, Y H:i"|default:"—" }}</td>
+              <td>{{ send.clicked_at|date:"M d, Y H:i"|default:"—" }}</td>
+              <td>{{ send.created_at|date:"M d, Y H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <div class="ge-empty">No delivery records for this campaign yet.</div>
+    {% endif %}
+  </section>
+{% endblock %}
