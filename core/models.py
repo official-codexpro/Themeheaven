@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from .storage import appearance_svg_storage, whatsapp_svg_storage
 from .svg_sanitizer import SvgValidationError, sanitize_svg
-from .validators import HEX_COLOR, validate_admin_logo, validate_gif_upload, validate_hex_color, validate_svg_upload, validate_whatsapp_phone
+from .validators import HEX_COLOR, validate_admin_logo, validate_avatar_upload, validate_gif_upload, validate_hex_color, validate_svg_upload, validate_whatsapp_phone
 
 DEFAULT_WHATSAPP_MESSAGE = 'Hi ThemeHaven! I need help regarding themes and templates.'
 
@@ -628,6 +628,12 @@ class CustomerProfile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='customer_profile')
     email = models.EmailField('Normalized Email', unique=True, db_index=True)
     phone = models.CharField('Phone', max_length=40, blank=True)
+    avatar = models.ImageField(
+        'Profile Photo',
+        upload_to='profiles/',
+        blank=True,
+        validators=[validate_avatar_upload],
+    )
     email_verified_at = models.DateTimeField('Email Verified At', null=True, blank=True, db_index=True)
     marketing_consent = models.BooleanField('Marketing Consent', default=False, db_index=True)
     consent_at = models.DateTimeField('Consent Recorded At', null=True, blank=True)

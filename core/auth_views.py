@@ -150,7 +150,7 @@ def profile_settings(request):
     profile = request.user.customer_profile
     if request.method == 'POST':
         previous_email = request.user.email.lower()
-        form = ProfileForm(request.POST, instance=request.user)
+        form = ProfileForm(request.POST, request.FILES, instance=request.user)
         if form.is_valid():
             form.save()
             if request.user.email.lower() != previous_email:

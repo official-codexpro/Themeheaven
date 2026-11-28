@@ -1,7 +1,9 @@
 import tempfile
 
 import io
+from pathlib import Path
 
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -17,7 +19,7 @@ from core.models import AppearanceSettings, ErrorPageSettings, FooterSettings, S
 from core.storage import appearance_svg_storage, whatsapp_svg_storage
 from core.system_settings import clear_system_settings_cache, get_page_size
 from core.svg_sanitizer import sanitize_svg
-from core.validators import validate_hex_color, validate_svg_upload, validate_whatsapp_phone
+from core.validators import validate_avatar_upload, validate_hex_color, validate_svg_upload, validate_whatsapp_phone
 
 
 UNSAFE_SVG = (
@@ -665,6 +667,56 @@ class SystemSettingsPanelTests(TestCase):
         self.assertIn('Welcome back to ThemeHaven.', html)
         self.assertTrue(SystemSettingsChange.objects.filter(category='Admin Branding').exists())
 
+    def test_admin_header_shows_only_one_profile_control(self):
+        html = self.client.get(reverse('admin:index')).content.decode()
+
+        self.assertEqual(html.count('id="adminUserToggle"'), 1)
+        self.assertNotIn('admin-corner-logo', html)
+        self.assertNotIn('admin-brand-logo', html)
+
+    def test_admin_user_links_are_grouped_into_a_dropdown(self):
+        html = self.client.get(reverse('admin:index')).content.decode()
+
+        self.assertIn('id="adminUserToggle"', html)
+        self.assertIn('id="adminUserDropdown"', html)
+        self.assertIn('admin-user-avatar', html)
+        self.assertIn('admin-user-chevron', html)
+        self.assertIn('admin-user-dropdown-section', html)
+        self.assertIn('admin-user-dropdown-divider', html)
+        self.assertIn('admin-user-dropdown-row', html)
+        self.assertNotIn('admin-user-label', html)
+        self.assertNotIn('Welcome,', html.split('id="user-tools"', 1)[1].split('</header>', 1)[0])
+        self.assertNotIn('>Admin</a>', html)
+        self.assertIn('>View site</a>', html)
+        self.assertIn('>Change password</a>', html)
+        self.assertIn('>Log out</button>', html)
+
+    def test_admin_user_avatar_has_white_border(self):
+        css = (Path(settings.BASE_DIR) / 'static/css/admin_ui.css').read_text()
+
+        self.assertIn('.admin-user-avatar {', css)
+        self.assertIn('border: 2px solid #fff;', css)
+        self.assertIn('.admin-user-avatar img {', css)
+
+    def test_admin_user_trigger_shows_uploaded_branding_logo(self):
+        from PIL import Image
+
+        media_root = tempfile.TemporaryDirectory()
+        with override_settings(MEDIA_ROOT=media_root.name):
+            buffer = io.BytesIO()
+            Image.new('RGB', (64, 64), (45, 120, 200)).save(buffer, format='PNG')
+            instance = SystemSettings.load()
+            instance.admin_logo.save('admin-control-logo.png', SimpleUploadedFile('admin-control-logo.png', buffer.getvalue(), content_type='image/png'), save=True)
+            clear_system_settings_cache()
+
+            html = self.client.get(reverse('admin:index')).content.decode()
+
+            self.assertIn(f'src="{instance.admin_logo.url}"', html)
+
+    def test_avatar_upload_rejects_svg_files(self):
+        with self.assertRaises(ValidationError):
+            validate_avatar_upload(SimpleUploadedFile('avatar.svg', b'<svg></svg>', content_type='image/svg+xml'))
+
     def test_performance_changes_apply_to_pagination_and_are_audited(self):
         response = self.client.post(reverse('admin:system-settings-category', args=['performance']), {
             'cache_timeout': '120',
@@ -703,7 +755,7 @@ class SystemSettingsPanelTests(TestCase):
         self.assertIn('Cache backend', html)
         self.assertNotIn(settings.SECRET_KEY, html)
 
-    def test_admin_logo_rejects_svg_and_displays_valid_image(self):
+    def test_admin_logo_rejects_svg_and_saves_valid_image(self):
         from PIL import Image
 
         from core.validators import validate_admin_logo

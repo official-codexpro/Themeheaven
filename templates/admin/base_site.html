@@ -12,15 +12,38 @@
 {% block branding %}
 <div id="site-name">
   <a href="{% url 'admin:index' %}" class="admin-brand-link">
-    {% if system_settings.admin_logo %}
-      <img src="{{ system_settings.admin_logo.url }}" alt="{{ system_settings.admin_site_name }}" class="admin-brand-logo">
-    {% endif %}
     <span class="admin-brand-title">{{ site_header|default:_('Django administration') }}</span>
   </a>
 </div>
 {% if user.is_anonymous %}
   {% include "admin/color_theme_toggle.html" %}
 {% endif %}
+{% endblock %}
+
+{% block usertools %}
+  {% if has_permission %}
+  <div id="user-tools" class="admin-user-menu">
+    <button type="button" id="adminUserToggle" class="admin-user-toggle" aria-expanded="false" aria-controls="adminUserDropdown" aria-label="{% translate 'Open admin account menu' %}">
+      <span class="admin-user-avatar">{% if system_settings.admin_logo %}<img src="{{ system_settings.admin_logo.url }}" alt="">{% else %}{% firstof user.get_short_name|slice:":1" user.get_username|slice:":1" %}{% endif %}</span>
+      <svg class="admin-user-chevron" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div id="adminUserDropdown" class="admin-user-dropdown" hidden>
+      <div class="admin-user-dropdown-head"><strong>{{ user.get_full_name|default:user.get_username }}</strong><span>{{ user.email }}</span></div>
+      <div class="admin-user-dropdown-section">{% translate 'Account' %}</div>
+      {% if site_url %}<a class="admin-user-link-site" href="{{ site_url }}">{% translate 'View site' %}</a>{% endif %}
+      {% if user.has_usable_password %}<a class="admin-user-link-password" href="{% url 'admin:password_change' %}">{% translate 'Change password' %}</a>{% endif %}
+      <div class="admin-user-dropdown-divider"></div>
+      <form method="post" action="{% url 'admin:logout' %}">
+        {% csrf_token %}
+        <button class="admin-user-link-logout" type="submit">{% translate 'Log out' %}</button>
+      </form>
+      <div class="admin-user-dropdown-row">
+        <span>{% translate 'Appearance' %}</span>
+        {% include "admin/color_theme_toggle.html" %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
 {% endblock %}
 
 {% block nav-global %}{% endblock %}
@@ -61,6 +84,36 @@
             toggle.focus();
           }
         });
+      });
+
+      var adminToggle = document.getElementById('adminUserToggle');
+      var adminDropdown = document.getElementById('adminUserDropdown');
+
+      function setAdminMenu(open) {
+        if (!adminToggle || !adminDropdown) {
+          return;
+        }
+        adminDropdown.hidden = !open;
+        adminToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      }
+
+      adminToggle?.addEventListener('click', function (event) {
+        event.stopPropagation();
+        setAdminMenu(adminDropdown.hidden);
+      });
+      adminDropdown?.addEventListener('click', function (event) {
+        event.stopPropagation();
+      });
+      document.addEventListener('click', function (event) {
+        if (adminDropdown && !adminDropdown.hidden && !event.target.closest('.admin-user-menu')) {
+          setAdminMenu(false);
+        }
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && adminDropdown && !adminDropdown.hidden) {
+          setAdminMenu(false);
+          adminToggle?.focus();
+        }
       });
     })();
   </script>

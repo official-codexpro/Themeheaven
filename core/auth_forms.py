@@ -7,6 +7,7 @@ from django.contrib.auth.hashers import check_password
 from django.contrib.auth.password_validation import validate_password
 
 from .models import CustomerProfile
+from .validators import validate_avatar_upload
 
 USERNAME_ALLOWED = re.compile(r'[^a-z0-9_.-]+')
 
@@ -130,6 +131,13 @@ class LoginForm(forms.Form):
 class ProfileForm(forms.ModelForm):
     email = forms.EmailField(label='Email address')
     phone = forms.CharField(label='Phone', max_length=40, required=False)
+    avatar = forms.ImageField(
+        label='Profile photo',
+        required=False,
+        validators=[validate_avatar_upload],
+        widget=forms.ClearableFileInput(attrs={'accept': 'image/png,image/jpeg,image/webp,image/gif'}),
+    )
+    remove_avatar = forms.BooleanField(label='Remove profile photo', required=False)
 
     class Meta:
         model = get_user_model()
@@ -140,6 +148,7 @@ class ProfileForm(forms.ModelForm):
         self.fields['first_name'].label = 'First name'
         self.fields['last_name'].label = 'Last name'
         self.fields['phone'].initial = self.instance.customer_profile.phone if self.instance.pk else ''
+        self.fields['avatar'].initial = self.instance.customer_profile.avatar if self.instance.pk else ''
         for name, field in self.fields.items():
             field.widget.attrs['autocomplete'] = {
                 'first_name': 'given-name',
@@ -162,7 +171,14 @@ class ProfileForm(forms.ModelForm):
         if commit:
             profile = user.customer_profile
             profile.phone = self.cleaned_data['phone']
-            profile.save(update_fields=['phone', 'updated_at'])
+            if self.cleaned_data.get('remove_avatar'):
+                avatar = profile.avatar
+                profile.avatar = None
+                if avatar:
+                    avatar.delete(save=False)
+            elif self.cleaned_data.get('avatar'):
+                profile.avatar = self.cleaned_data['avatar']
+            profile.save(update_fields=['phone', 'avatar', 'updated_at'])
         return user
 
 

@@ -1,7 +1,13 @@
+import io
+from pathlib import Path
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from core.auth_views import unsubscribe_token
 from core.models import CustomerProfile
@@ -16,6 +22,62 @@ class FrontendAuthTests(TestCase):
         self.assertIn(reverse('account_login'), html)
         self.assertIn(reverse('account_signup'), html)
         self.assertNotIn('/admin/login/', html)
+
+    def test_desktop_navbar_shows_login_and_signup_for_anonymous_users(self):
+        html = self.client.get('/').content.decode()
+
+        self.assertIn('class="th-auth-cluster"', html)
+        self.assertIn(f'href="{reverse("account_login")}"', html)
+        self.assertIn(f'href="{reverse("account_signup")}"', html)
+        self.assertNotIn('id="accountMenuToggle"', html)
+
+    def test_desktop_navbar_shows_profile_menu_for_authenticated_users(self):
+        user = get_user_model().objects.create_user('desktop-user', 'desktop@example.com', self.password)
+        self.client.force_login(user)
+        html = self.client.get('/').content.decode()
+
+        self.assertIn('class="th-account-menu"', html)
+        self.assertIn('id="accountMenuToggle"', html)
+        self.assertIn('aria-label="Open account menu"', html)
+        self.assertIn(f'href="{reverse("account_dashboard")}"', html)
+        self.assertNotIn('class="th-auth-cluster"', html)
+
+    def test_navbar_uses_initial_when_profile_has_no_photo(self):
+        user = get_user_model().objects.create_user('no-photo', 'no-photo@example.com', self.password)
+        self.client.force_login(user)
+
+        html = self.client.get('/').content.decode()
+
+        self.assertIn('<span class="th-account-avatar-sm">N</span>', html)
+
+    def test_profile_photo_upload_is_shown_in_navbar(self):
+        user = get_user_model().objects.create_user('photo-user', 'photo@example.com', self.password)
+        self.client.force_login(user)
+        buffer = io.BytesIO()
+        Image.new('RGB', (64, 64), (120, 80, 180)).save(buffer, format='PNG')
+
+        response = self.client.post(reverse('account_profile'), {
+            'first_name': 'Photo',
+            'last_name': 'User',
+            'email': 'photo@example.com',
+            'phone': '',
+            'avatar': SimpleUploadedFile('avatar.png', buffer.getvalue(), content_type='image/png'),
+        })
+        self.assertEqual(response.status_code, 302)
+        user.customer_profile.refresh_from_db()
+        self.assertTrue(user.customer_profile.avatar.name)
+
+        html = self.client.get('/').content.decode()
+
+        self.assertIn(user.customer_profile.avatar.url, html)
+        self.assertIn(f'<img src="{user.customer_profile.avatar.url}" alt="">', html)
+
+    def test_desktop_navbar_auth_visibility_is_not_tied_to_unbuilt_tailwind_classes(self):
+        css = (Path(settings.BASE_DIR) / 'static/css/account.css').read_text()
+
+        self.assertIn('@media (min-width: 1280px)', css)
+        self.assertIn('.th-auth-cluster {\n    display: flex;', css)
+        self.assertIn('.th-account-menu {\n    display: block;', css)
 
     def test_signup_creates_non_staff_user_and_records_emails(self):
         response = self.client.post(reverse('account_signup'), {

@@ -402,13 +402,14 @@
 }
 
 .th-auth-cluster {
-  display: flex;
+  display: none;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
 
 .th-account-menu {
+  display: none;
   position: relative;
   min-width: 0;
 }
@@ -416,10 +417,10 @@
 .th-account-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  max-width: 190px;
-  padding: 4px 10px 4px 5px;
+  gap: 7px;
+  min-height: 38px;
+  max-width: 170px;
+  padding: 3px 9px 3px 4px;
   border: 1px solid var(--border-color);
   border-radius: 999px;
   background: var(--bg-secondary);
@@ -442,19 +443,39 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  overflow: hidden;
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 12px;
+  font-size: 11px;
+}
+
+.th-account-avatar-sm img,
+.th-account-avatar-lg img,
+.th-mobile-auth-summary img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .th-account-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 88px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.th-account-trigger > svg {
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
 }
 
 .th-account-dropdown {
@@ -475,9 +496,39 @@
 }
 
 .th-account-dropdown-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
   padding: 9px 10px 11px;
   border-bottom: 1px solid var(--border-color);
   margin-bottom: 5px;
+}
+
+.th-account-dropdown-head > div {
+  min-width: 0;
+}
+
+.th-avatar-preview {
+  grid-column: 1 / -1;
+}
+
+.th-avatar-preview img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.th-account-avatar-lg {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--accent-soft);
 }
 
 .th-account-dropdown-head strong {
@@ -551,6 +602,16 @@
 .th-mobile-auth-links {
   display: grid;
   gap: 2px;
+}
+
+@media (min-width: 1280px) {
+  .th-auth-cluster {
+    display: flex;
+  }
+
+  .th-account-menu {
+    display: block;
+  }
 }
 
 @media (max-width: 860px) {

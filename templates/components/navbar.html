@@ -18,16 +18,16 @@
       </a>
 
       {% if user.is_authenticated %}
-      <div class="th-account-menu hidden sm:block">
-        <button id="accountMenuToggle" type="button" class="th-account-trigger" aria-expanded="false" aria-controls="accountMenuDropdown" data-account-dropdown-toggle>
-          <span class="th-account-avatar-sm">{% if user.first_name %}{{ user.first_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</span>
+      <div class="th-account-menu">
+        <button id="accountMenuToggle" type="button" class="th-account-trigger" aria-label="Open account menu" aria-expanded="false" aria-controls="accountMenuDropdown" data-account-dropdown-toggle>
+          <span class="th-account-avatar-sm">{% if user.customer_profile.avatar %}<img src="{{ user.customer_profile.avatar.url }}" alt="">{% elif user.first_name %}{{ user.first_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</span>
           <span class="th-account-name">{{ user.first_name|default:user.username }}</span>
           <svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
         </button>
         <div id="accountMenuDropdown" class="th-account-dropdown" data-account-dropdown hidden>
           <div class="th-account-dropdown-head">
-            <strong>{{ user.get_full_name|default:user.first_name|default:user.username }}</strong>
-            <span>{{ user.email }}</span>
+            <span class="th-account-avatar-lg">{% if user.customer_profile.avatar %}<img src="{{ user.customer_profile.avatar.url }}" alt="">{% elif user.first_name %}{{ user.first_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</span>
+            <div><strong>{{ user.get_full_name|default:user.first_name|default:user.username }}</strong><span>{{ user.email }}</span></div>
           </div>
           <a href="{% url 'account_dashboard' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"></path></svg>My Account</a>
           <a href="{% url 'account_profile' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"></path></svg>My Profile</a>
@@ -39,7 +39,7 @@
         </div>
       </div>
       {% else %}
-      <div class="th-auth-cluster hidden sm:flex">
+      <div class="th-auth-cluster">
         <a href="{% url 'account_login' %}" class="whitespace-nowrap rounded-full border border-[var(--border-color)] px-4 py-2 text-[12px] font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">Login</a>
         <a href="{% url 'account_signup' %}" class="whitespace-nowrap rounded-full bg-[image:var(--accent-gradient)] px-[19px] py-[10px] text-[12px] font-semibold text-white shadow-[0_5px_20px_rgba(120,25,230,0.28)] transition hover:-translate-y-0.5 focus-visible:outline-offset-4">Sign Up</a>
       </div>
@@ -146,9 +146,9 @@
       </button>
       {% endif %}
       {% if user.is_authenticated %}
-      <div class="mobile-nav-item [--stagger:5] th-mobile-auth mt-3 sm:hidden">
+      <div class="mobile-nav-item [--stagger:5] th-mobile-auth mt-3 xl:hidden">
         <div class="th-mobile-auth-summary">
-          <span class="th-account-avatar-sm">{% if user.first_name %}{{ user.first_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</span>
+          <span class="th-account-avatar-sm">{% if user.customer_profile.avatar %}<img src="{{ user.customer_profile.avatar.url }}" alt="">{% elif user.first_name %}{{ user.first_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</span>
           <span class="truncate">{{ user.first_name|default:user.username }}</span>
         </div>
         <div class="th-mobile-auth-links">
@@ -162,7 +162,7 @@
         </div>
       </div>
       {% else %}
-      <div class="mobile-nav-item [--stagger:5] grid grid-cols-2 gap-2 mt-3 sm:hidden">
+      <div class="mobile-nav-item [--stagger:5] grid grid-cols-2 gap-2 mt-3 xl:hidden">
         <a href="{% url 'account_login' %}" class="flex min-h-[44px] items-center justify-center rounded-full border border-[var(--border-color)] px-4 py-3 text-sm font-semibold text-[var(--text-primary)]">Login</a>
         <a href="{% url 'account_signup' %}" class="flex min-h-[44px] items-center justify-center rounded-full bg-[image:var(--accent-gradient)] px-4 py-3 text-sm font-semibold text-white">Sign Up</a>
       </div>

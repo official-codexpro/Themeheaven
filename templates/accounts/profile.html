@@ -16,9 +16,10 @@
         <div class="th-card-header">
           <div><h2>Profile information</h2><p>Changing your email address requires a new verification.</p></div>
         </div>
-        <form method="post" class="th-form-grid">
+        <form method="post" enctype="multipart/form-data" class="th-form-grid">
           {% csrf_token %}
           {% if form.non_field_errors %}<div class="th-form-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+          {% if form.avatar.value %}<div class="th-avatar-preview"><img src="{{ form.avatar.value.url }}" alt="Current profile photo"></div>{% endif %}
           {% for field in form %}
             <label class="th-field">
               <span>{{ field.label }}</span>
