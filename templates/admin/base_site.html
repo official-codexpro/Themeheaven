@@ -43,6 +43,9 @@
         var submenu = document.getElementById(toggle.getAttribute('aria-controls'));
         setSubmenu(toggle, !!(submenu && submenu.querySelector('.is-active')));
         toggle.addEventListener('click', function (event) {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+          }
           event.preventDefault();
           setSubmenu(toggle, toggle.getAttribute('aria-expanded') !== 'true');
         });

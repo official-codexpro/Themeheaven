@@ -926,7 +926,8 @@ class CoreAdminMenuTests(TestCase):
         self.assertIn('>Email Marketing</span>', nav)
         self.assertIn('aria-controls="gc-submenu-growth_center-emailmarketing"', nav)
         self.assertIn('id="gc-submenu-growth_center-emailmarketing" hidden', nav)
-        self.assertIn(f'href="{reverse("admin:growth-email-dashboard")}"', nav)
+        self.assertIn(f'href="{reverse("admin:growth-email-dashboard")}" class="gc-submenu-link"', nav)
+        self.assertNotIn('<button type="button" class="gc-submenu-toggle"', nav)
         self.assertLess(nav.index('/admin/growth-center/conversion/'), nav.index('/admin/growth-center/user-data/'))
         self.assertLess(nav.index('/admin/growth-center/user-data/'), nav.index('/admin/growth-center/email/'))
 
