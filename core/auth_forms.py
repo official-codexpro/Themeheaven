@@ -49,6 +49,12 @@ class SignUpForm(forms.Form):
         label='Email address',
         widget=forms.EmailInput(attrs={'autocomplete': 'email', 'placeholder': 'you@example.com'}),
     )
+    avatar = forms.FileField(
+        label='Profile photo (optional)',
+        required=False,
+        validators=[validate_avatar_upload],
+        widget=forms.ClearableFileInput(attrs={'accept': 'image/*,.heic,.heif,.avif'}),
+    )
     password1 = forms.CharField(
         label='Password',
         widget=forms.PasswordInput(attrs={'autocomplete': 'new-password', 'placeholder': 'Create a password'}),
@@ -106,10 +112,13 @@ class SignUpForm(forms.Form):
         )
         profile = CustomerProfile.objects.get(user=user)
         profile.source = 'signup'
+        avatar = self.cleaned_data.get('avatar')
+        if avatar:
+            profile.avatar = avatar
         if self.cleaned_data.get('marketing_consent'):
             profile.set_marketing_consent(True, source='signup')
         else:
-            profile.save(update_fields=['source', 'updated_at'])
+            profile.save(update_fields=['source', 'avatar', 'updated_at'] if avatar else ['source', 'updated_at'])
         return user
 
 
@@ -131,11 +140,11 @@ class LoginForm(forms.Form):
 class ProfileForm(forms.ModelForm):
     email = forms.EmailField(label='Email address')
     phone = forms.CharField(label='Phone', max_length=40, required=False)
-    avatar = forms.ImageField(
+    avatar = forms.FileField(
         label='Profile photo',
         required=False,
         validators=[validate_avatar_upload],
-        widget=forms.ClearableFileInput(attrs={'accept': 'image/png,image/jpeg,image/webp,image/gif'}),
+        widget=forms.ClearableFileInput(attrs={'accept': 'image/*,.heic,.heif,.avif'}),
     )
     remove_avatar = forms.BooleanField(label='Remove profile photo', required=False)
 
@@ -146,25 +155,35 @@ class ProfileForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['first_name'].label = 'First name'
+        self.fields['first_name'].required = False
         self.fields['last_name'].label = 'Last name'
         self.fields['phone'].initial = self.instance.customer_profile.phone if self.instance.pk else ''
         self.fields['avatar'].initial = self.instance.customer_profile.avatar if self.instance.pk else ''
         for name, field in self.fields.items():
-            field.widget.attrs['autocomplete'] = {
+            autocomplete = {
                 'first_name': 'given-name',
                 'last_name': 'family-name',
                 'email': 'email',
                 'phone': 'tel',
-            }.get(name, 'off')
+            }.get(name)
+            if autocomplete:
+                field.widget.attrs['autocomplete'] = autocomplete
+            else:
+                field.widget.attrs.pop('autocomplete', None)
 
     def clean_email(self):
         return validate_unique_email(self.cleaned_data.get('email'), exclude_user=self.instance)
 
     def clean_first_name(self):
         value = (self.cleaned_data.get('first_name') or '').strip()
-        if not value:
-            raise forms.ValidationError('First name is required.')
-        return value
+        if value:
+            return value
+        fallback = (
+            getattr(self.instance, 'username', '')
+            or getattr(self.instance, 'email', '')
+            or 'Customer'
+        )
+        return fallback.split('@')[0].strip() or 'Customer'
 
     def save(self, commit=True):
         user = super().save(commit=commit)

@@ -1,17 +1,24 @@
 import json
+from decimal import Decimal
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
+from django.db import transaction
 from django.http import FileResponse, Http404, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
+from django.views.decorators.http import require_POST
 
 from core.system_settings import get_page_size
 from growth_center.seo import build_canonical_url
 
+from . import cart
 from .catalogue import visible_products
-from .models import ExcelDashboard, WordPressTheme
+from .forms import CheckoutForm
+from .models import ExcelDashboard, Order, OrderItem, WordPressTheme
+from .order_email import send_order_notifications
 
 
 def _query(request):
@@ -62,8 +69,6 @@ def wordpress_detail(request, slug):
         'product': product,
         'kind': 'wordpress',
         'canonical_url': build_canonical_url(request, product.get_absolute_url()),
-        'can_download': request.user.is_authenticated and request.user.is_staff,
-        'download_url': product.get_absolute_url(),
     })
 
 
@@ -76,8 +81,6 @@ def excel_detail(request, slug):
         'product': product,
         'kind': 'excel',
         'canonical_url': build_canonical_url(request, product.get_absolute_url()),
-        'can_download': request.user.is_authenticated and request.user.is_staff,
-        'download_url': product.get_absolute_url(),
     })
 
 
@@ -121,3 +124,122 @@ def wordpress_preview(request, pk):
 
 def excel_preview(request, pk):
     return quick_preview(request, ExcelDashboard, pk)
+
+
+CART_MODELS = {
+    'wordpress': WordPressTheme,
+    'excel': ExcelDashboard,
+}
+
+
+@require_POST
+def cart_add(request):
+    kind = request.POST.get('kind', '')
+    model = CART_MODELS.get(kind)
+    if model is None:
+        messages.error(request, 'That product is not available for purchase.')
+        return redirect('home')
+
+    try:
+        product_id = int(request.POST.get('product_id', 0))
+    except (TypeError, ValueError):
+        product_id = 0
+    product = model.objects.filter(pk=product_id, is_active=True).first()
+    if product is None:
+        messages.error(request, 'That product is no longer available.')
+        return redirect('home')
+
+    try:
+        quantity = int(request.POST.get('quantity', 1))
+    except (TypeError, ValueError):
+        quantity = 1
+    cart.add_item(request, product, kind, quantity)
+    messages.success(request, f'{product.title} added to your cart.')
+
+    if request.POST.get('next') == 'checkout':
+        return redirect('checkout')
+    return redirect('cart')
+
+
+@require_POST
+def cart_update(request):
+    key = request.POST.get('key', '')
+    if cart.update_item(request, key, request.POST.get('quantity', 1)):
+        messages.info(request, 'Cart quantity updated.')
+    else:
+        messages.error(request, 'That cart item could not be updated.')
+    return redirect('cart')
+
+
+@require_POST
+def cart_remove(request):
+    key = request.POST.get('key', '')
+    if cart.remove_item(request, key):
+        messages.info(request, 'Item removed from your cart.')
+    else:
+        messages.error(request, 'That cart item could not be found.')
+    return redirect('cart')
+
+
+def cart_view(request):
+    lines = cart.get_cart_lines(request)
+    return render(request, 'products/cart.html', {
+        'lines': lines,
+        'cart_total': sum((line['line_total'] for line in lines), Decimal('0')),
+    })
+
+
+def checkout(request):
+    lines = cart.get_cart_lines(request)
+    if not lines:
+        messages.error(request, 'Add a theme or dashboard to your cart before checkout.')
+        return redirect('cart')
+
+    initial = {}
+    if request.user.is_authenticated:
+        initial = {
+            'full_name': request.user.get_full_name() or request.user.username,
+            'email': request.user.email,
+        }
+
+    if request.method == 'POST':
+        form = CheckoutForm(request.POST)
+        if form.is_valid():
+            total = sum((line['line_total'] for line in lines), Decimal('0'))
+            with transaction.atomic():
+                order = Order.objects.create(
+                    user=request.user if request.user.is_authenticated else None,
+                    full_name=form.cleaned_data['full_name'],
+                    email=form.cleaned_data['email'],
+                    phone=form.cleaned_data['phone'],
+                    notes=form.cleaned_data['notes'],
+                    total=total,
+                )
+                OrderItem.objects.bulk_create([
+                    OrderItem(
+                        order=order,
+                        product_title=line['product'].title,
+                        product_slug=line['product'].slug,
+                        product_kind=line['kind'],
+                        unit_price=line['unit_price'],
+                        quantity=line['quantity'],
+                    )
+                    for line in lines
+                ])
+            send_order_notifications(order, request)
+            cart.clear_cart(request)
+            messages.success(request, 'Order placed. Our team will call you shortly to set up your project.')
+            return redirect('checkout_success', reference=order.reference)
+    else:
+        form = CheckoutForm(initial=initial)
+
+    return render(request, 'products/checkout.html', {
+        'form': form,
+        'lines': lines,
+        'cart_total': sum((line['line_total'] for line in lines), Decimal('0')),
+    })
+
+
+def checkout_success(request, reference):
+    order = get_object_or_404(Order, reference=reference)
+    return render(request, 'products/checkout_success.html', {'order': order})

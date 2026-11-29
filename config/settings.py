@@ -76,6 +76,8 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'core.context_processors.footer_links',
+                'core.context_processors.favicon',
+                'products.context_processors.cart_summary',
                 'growth_center.context_processors.seo',
                 'growth_center.context_processors.analytics_tracking',
             ],

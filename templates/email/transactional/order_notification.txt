@@ -1,0 +1,15 @@
+New ThemeHaven order {{ order.reference.hex|upper }}
+
+Customer: {{ order.full_name }}
+Phone: {{ order.phone }}
+Email: {{ order.email }}
+Placed: {{ order.created_at|date:"d M Y, H:i" }}
+
+Items:
+{% for item in items %}- {{ item.product_title }} ({{ item.product_kind }}) x {{ item.quantity }} = ${{ item.line_total }}
+{% endfor %}Total: ${{ order.total }}
+
+Project notes:
+{{ order.notes|default:"No additional notes." }}
+
+Order details: {{ order_url }}

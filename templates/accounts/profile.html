@@ -1,4 +1,5 @@
 {% extends "accounts/base.html" %}
+{% load static %}
 {% block title %}My Profile — ThemeHaven{% endblock %}
 {% block account_content %}
 <section class="th-account">
@@ -6,37 +7,69 @@
     <div>
       <p class="th-auth-eyebrow">My Account</p>
       <h1>My Profile</h1>
-      <p>Keep your contact information accurate and up to date.</p>
+      <p>Build a professional presence on ThemeHaven.</p>
     </div>
   </div>
   <div class="th-account-grid">
     {% include "accounts/_nav.html" %}
-    <div class="th-account-content">
-      <section class="th-panel">
-        <div class="th-card-header">
-          <div><h2>Profile information</h2><p>Changing your email address requires a new verification.</p></div>
-        </div>
-        <form method="post" enctype="multipart/form-data" class="th-form-grid">
-          {% csrf_token %}
-          {% if form.non_field_errors %}<div class="th-form-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-          {% if form.avatar.value %}<div class="th-avatar-preview"><img src="{{ form.avatar.value.url }}" alt="Current profile photo"></div>{% endif %}
-          {% for field in form %}
-            <label class="th-field">
-              <span>{{ field.label }}</span>
-              {{ field }}
-              {{ field.errors }}
-            </label>
-          {% endfor %}
-          <div><button type="submit" class="th-btn">Save profile</button></div>
-        </form>
-      </section>
-      <section class="th-panel">
-        <div class="th-card-header"><div><h2>Account details</h2></div></div>
-        <div class="th-detail-grid">
-          <div class="th-detail-item"><span>Member since</span><strong>{{ user.date_joined|date:"M d, Y" }}</strong></div>
-          <div class="th-detail-item"><span>Email status</span><strong>{% if profile.is_email_verified %}Verified{% else %}Pending verification{% endif %}</strong></div>
+    <div class="th-account-content grid gap-6">
+      <section class="overflow-hidden rounded-[22px] border border-[var(--border-color)] bg-[var(--bg-card)] shadow-[var(--shadow-card)]">
+        <div class="h-28 bg-[image:var(--accent-gradient)] sm:h-32"></div>
+        <div class="px-5 pb-6 sm:px-7">
+          <div class="-mt-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div class="th-profile-avatar h-24 w-24 overflow-hidden rounded-full border-4 border-[var(--bg-card)] shadow-xl sm:h-28 sm:w-28">
+              <img src="{% if profile.avatar %}{{ profile.avatar.url }}{% else %}{% static 'img/guest.jpeg' %}{% endif %}" alt="{{ user.get_full_name|default:user.username }} profile photo" class="h-full w-full object-cover" />
+            </div>
+            <a href="{% url 'account_dashboard' %}" class="inline-flex items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--bg-secondary)] px-5 py-2.5 text-xs font-bold text-[var(--text-primary)] transition hover:border-[var(--border-hover)] hover:text-[var(--accent)]">View dashboard →</a>
+          </div>
+          <h2 class="mt-4 text-2xl font-extrabold tracking-[-0.05em] sm:text-3xl">{{ user.get_full_name|default:user.username }}</h2>
+          <p class="mt-1 text-sm text-[var(--text-secondary)]">ThemeHaven member since {{ user.date_joined|date:"F Y" }}</p>
+          <div class="mt-6 grid gap-3 sm:grid-cols-2">
+            <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-4">
+              <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">Email address</p>
+              <p class="mt-1 truncate text-sm font-semibold">{{ user.email }}</p>
+            </div>
+            <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-4">
+              <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">Phone number</p>
+              <p class="mt-1 truncate text-sm font-semibold">{{ profile.phone|default:'Not added yet' }}</p>
+            </div>
+          </div>
         </div>
       </section>
+
+      <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-start">
+        <section class="rounded-[22px] border border-[var(--border-color)] bg-[var(--bg-card)] p-5 sm:p-7">
+          <div class="th-card-header">
+            <div><h2>Profile information</h2><p>Changing your email address requires a new verification.</p></div>
+          </div>
+          <form method="post" enctype="multipart/form-data" novalidate class="mt-5 grid gap-4">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="th-form-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            {% if form.avatar.errors %}<div class="th-form-error" role="alert">{{ form.avatar.errors }}</div>{% endif %}
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label class="th-field"><span>{{ form.first_name.label }}</span>{{ form.first_name }}{{ form.first_name.errors }}</label>
+              <label class="th-field"><span>{{ form.last_name.label }}</span>{{ form.last_name }}{{ form.last_name.errors }}</label>
+            </div>
+            <label class="th-field"><span>{{ form.email.label }}</span>{{ form.email }}{{ form.email.errors }}</label>
+            <label class="th-field"><span>{{ form.phone.label }}</span>{{ form.phone }}{{ form.phone.errors }}</label>
+            <label class="th-field"><span>{{ form.avatar.label }}</span>{{ form.avatar }}{{ form.avatar.errors }}</label>
+            <label class="flex items-center gap-2 text-sm text-[var(--text-secondary)]">{{ form.remove_avatar }}<span>{{ form.remove_avatar.label }}</span></label>
+            <div><button type="submit" class="inline-flex items-center justify-center rounded-full bg-[image:var(--accent-gradient)] px-6 py-3 text-sm font-bold text-white shadow-[0_8px_24px_rgba(125,30,237,0.24)] transition hover:-translate-y-0.5">Save profile</button></div>
+          </form>
+        </section>
+
+        <aside class="rounded-[22px] border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
+          <h2 class="text-base font-extrabold tracking-[-0.04em]">Account status</h2>
+          <div class="mt-4 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-4">
+            <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">Email status</p>
+            <p class="mt-1 text-sm font-bold">{% if profile.is_email_verified %}Verified{% else %}Pending verification{% endif %}</p>
+          </div>
+          <div class="mt-3 rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-4">
+            <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-muted)]">Member since</p>
+            <p class="mt-1 text-sm font-bold">{{ user.date_joined|date:"M d, Y" }}</p>
+          </div>
+        </aside>
+      </div>
     </div>
   </div>
 </section>

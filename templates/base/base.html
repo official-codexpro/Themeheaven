@@ -36,7 +36,7 @@
         <meta name="author" content="{{ seo_site_name }}" />
 
         <meta name="theme-color" content="#080511" />
-        <link rel="icon" type="image/png" href="{% static 'img/logo.png' %}" />
+        <link rel="icon" href="{{ favicon_url|default:'' }}" />
 
         {% block canonical %}
           {% if seo_canonical %}

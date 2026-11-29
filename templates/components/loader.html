@@ -1,6 +1,6 @@
 {% load static %}
 
-<!-- ThemeHaven Intro Loader (Larger Scale | 2s | Refresh Only) -->
+<!-- ThemeHaven Intro Loader (First visit, reload, or new tab only) -->
 <div
   id="themehaven-loader"
   aria-label="Loading ThemeHaven"
@@ -70,28 +70,20 @@
     const percentText = document.getElementById("loader-percent");
     if (!loader) return;
 
-    const RELOAD_FLAG = "themehaven_refresh_pending";
-    const DURATION_MS = 2000; // 2 seconds
+    const INTERNAL_NAV_FLAG = "themehaven_internal_nav";
+    const DURATION_MS = 2000;
+    let navigationIntent = false;
 
-    const markPending = () => {
-      try {
-        sessionStorage.setItem(RELOAD_FLAG, "1");
-      } catch (e) {}
+    const isSameTabLink = (link, url) => {
+      if (link.hasAttribute("download")) return false;
+      if (link.target && link.target !== "_self" && link.target !== "_top") return false;
+      return url.origin === window.location.origin;
     };
 
-    window.addEventListener("beforeunload", markPending);
-    window.addEventListener("pagehide", markPending);
-
     document.addEventListener("click", (event) => {
-      const link = event.target.closest("a[href]");
-      if (!link) return;
-
-      const href = link.getAttribute("href");
       if (
-        !href ||
-        href.startsWith("#") ||
-        href.startsWith("javascript:") ||
-        link.target === "_blank" ||
+        event.defaultPrevented ||
+        event.button !== 0 ||
         event.metaKey ||
         event.ctrlKey ||
         event.shiftKey ||
@@ -100,26 +92,49 @@
         return;
       }
 
+      const link = event.target.closest("a[href]");
+      if (!link) return;
+
+      const href = link.getAttribute("href");
+      if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
+
       try {
-        const url = new URL(href, window.location.origin);
-        if (url.origin === window.location.origin) {
-          sessionStorage.removeItem(RELOAD_FLAG);
-        }
+        const url = new URL(href, window.location.href);
+        if (isSameTabLink(link, url)) navigationIntent = true;
+      } catch (e) {}
+    });
+
+    document.addEventListener("submit", (event) => {
+      const form = event.target;
+      if (!form) return;
+      if (form.target && form.target !== "_self" && form.target !== "_top") return;
+
+      try {
+        const url = new URL(form.action || window.location.href, window.location.href);
+        if (url.origin === window.location.origin) navigationIntent = true;
+      } catch (e) {}
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (!navigationIntent) return;
+      try {
+        sessionStorage.setItem(INTERNAL_NAV_FLAG, "1");
       } catch (e) {}
     });
 
     const navEntry =
       performance.getEntriesByType &&
       performance.getEntriesByType("navigation")[0];
-    const isReloadNav = navEntry ? navEntry.type === "reload" : false;
-    let hadPendingFlag = false;
+    const navType = navEntry ? navEntry.type || navEntry.navigationType : "";
+    let cameFromInternalPage = false;
 
     try {
-      hadPendingFlag = sessionStorage.getItem(RELOAD_FLAG) === "1";
-      sessionStorage.removeItem(RELOAD_FLAG);
+      cameFromInternalPage = sessionStorage.getItem(INTERNAL_NAV_FLAG) === "1";
+      sessionStorage.removeItem(INTERNAL_NAV_FLAG);
     } catch (e) {}
 
-    const shouldShowLoader = isReloadNav || hadPendingFlag;
+    const shouldShowLoader =
+      navType !== "back_forward" && (navType === "reload" || !cameFromInternalPage);
 
     const removeImmediately = () => {
       loader.remove();
@@ -182,7 +197,6 @@
 
     requestAnimationFrame(tick);
 
-    // Safety fallback
     setTimeout(hideLoader, DURATION_MS + 1000);
   })();
 </script>

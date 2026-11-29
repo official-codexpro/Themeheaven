@@ -14,7 +14,7 @@ from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from core.admin import AppearanceSettingsAdmin, ErrorPageSettingsAdmin
-from core.context_processors import footer_links
+from core.context_processors import favicon, footer_links
 from core.models import AppearanceSettings, ErrorPageSettings, FooterSettings, SystemSettings, SystemSettingsChange, clear_error_page_settings_cache
 from core.storage import appearance_svg_storage, whatsapp_svg_storage
 from core.system_settings import clear_system_settings_cache, get_page_size
@@ -65,6 +65,20 @@ class AppearanceSettingsModelTests(TestCase):
 
         AppearanceSettings.load()
         self.assertEqual(AppearanceSettings.objects.count(), 1)
+
+    def test_favicon_context_uses_uploaded_appearance_favicon(self):
+        from PIL import Image
+
+        self.assertEqual(favicon(None)['favicon_url'], '/static/img/logo.png')
+
+        buffer = io.BytesIO()
+        Image.new('RGB', (32, 32), (120, 40, 200)).save(buffer, format='PNG')
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                settings_obj = AppearanceSettings.load()
+                settings_obj.favicon = SimpleUploadedFile('icon.png', buffer.getvalue(), content_type='image/png')
+                settings_obj.save()
+                self.assertIn('/appearance/favicon-', favicon(None)['favicon_url'])
 
     def test_saved_values_are_read_fresh(self):
         settings_obj = AppearanceSettings.load()
@@ -667,6 +681,34 @@ class SystemSettingsPanelTests(TestCase):
         self.assertIn('Welcome back to ThemeHaven.', html)
         self.assertTrue(SystemSettingsChange.objects.filter(category='Admin Branding').exists())
 
+    def test_admin_branding_has_svg_icon_control(self):
+        response = self.client.get(reverse('admin:system-settings-category', args=['admin-branding']))
+        self.assertContains(response, 'name="admin_brand_svg"')
+        self.assertContains(response, 'Admin Brand Icon (SVG)')
+
+    def test_admin_brand_svg_is_sanitized_and_rendered_in_header(self):
+        media_root = tempfile.TemporaryDirectory()
+        with override_settings(MEDIA_ROOT=media_root.name):
+            svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg>'
+            response = self.client.post(reverse('admin:system-settings-category', args=['admin-branding']), {
+                'admin_site_name': 'Themes Admin',
+                'admin_header': 'Themes Admin',
+                'admin_browser_title': 'Themes Admin',
+                'admin_welcome_text': '',
+                'admin_logo': '',
+                'admin_brand_svg': SimpleUploadedFile('brand-icon.svg', svg, content_type='image/svg+xml'),
+            })
+            self.assertEqual(response.status_code, 302)
+
+            instance = SystemSettings.load()
+            self.assertIn('system/admin/brand-icon-', instance.admin_brand_svg.name)
+            self.assertIn('<circle', instance.admin_brand_svg_markup)
+
+            html = self.client.get(reverse('admin:index')).content.decode()
+            self.assertIn('<circle', html)
+            self.assertEqual(html.count('class="admin-brand-icon"'), 1)
+        media_root.cleanup()
+
     def test_admin_header_shows_only_one_profile_control(self):
         html = self.client.get(reverse('admin:index')).content.decode()
 
@@ -850,6 +892,7 @@ class CoreAdminMenuTests(TestCase):
             ('core', 'footersettings'): 'panel-bottom',
             ('products', 'exceldashboard'): 'excel',
             ('products', 'wordpresstheme'): 'wordpress',
+            ('products', 'order'): 'package',
             ('growth_center', 'analytics'): 'bar-chart',
             ('growth_center', 'campaigns'): 'megaphone',
             ('growth_center', 'social'): 'share-2',

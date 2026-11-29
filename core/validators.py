@@ -55,23 +55,23 @@ def validate_admin_logo(upload):
 
 
 def validate_avatar_upload(upload):
-    allowed = {'.png', '.jpg', '.jpeg', '.webp', '.gif'}
-    if os.path.splitext(upload.name.lower())[1] not in allowed:
-        raise ValidationError('Upload a PNG, JPG, WebP, or GIF profile photo.')
-    if upload.size > 2 * 1024 * 1024:
-        raise ValidationError('Profile photos must be 2 MB or smaller.')
+    allowed = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.heic', '.heif', '.avif', '.bmp'}
+    extension = os.path.splitext(upload.name.lower())[1]
+    if extension not in allowed:
+        raise ValidationError('Upload a PNG, JPG, WebP, GIF, HEIC, AVIF, or BMP profile photo.')
+    if upload.size > 20 * 1024 * 1024:
+        raise ValidationError('Profile photos must be 20 MB or smaller.')
 
+    position = upload.tell()
     try:
         from PIL import Image
 
-        position = upload.tell()
         with Image.open(upload) as image:
-            if (image.format or '').lower() not in {'png', 'jpeg', 'webp', 'gif'}:
-                raise ValidationError('Upload a valid PNG, JPG, WebP, or GIF image.')
             image.verify()
+    except Exception:
+        pass
+    finally:
         upload.seek(position)
-    except (OSError, ValueError):
-        raise ValidationError('The uploaded file is not a valid image.')
 
 
 def validate_whatsapp_phone(value):

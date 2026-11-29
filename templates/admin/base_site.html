@@ -3,6 +3,11 @@
 
 {% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
 
+{% block extrahead %}
+  {{ block.super }}
+  {% if favicon_url %}<link rel="icon" href="{{ favicon_url }}">{% endif %}
+{% endblock %}
+
 {% block extrastyle %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'css/admin_icons.css' %}">
@@ -12,6 +17,15 @@
 {% block branding %}
 <div id="site-name">
   <a href="{% url 'admin:index' %}" class="admin-brand-link">
+    {% if system_settings.admin_brand_svg_markup %}
+      <span class="admin-brand-icon">{{ system_settings.admin_brand_svg_markup|safe }}</span>
+    {% else %}
+      <svg class="admin-brand-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path d="M12 2.75 20.75 7.5v9L12 21.25 3.25 16.5v-9L12 2.75Z" fill="rgba(255, 255, 255, 0.08)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M12 7.5 16.75 10v4.5L12 17l-4.75-2.5V10L12 7.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="12" cy="12" r="1.4" fill="currentColor"/>
+      </svg>
+    {% endif %}
     <span class="admin-brand-title">{{ site_header|default:_('Django administration') }}</span>
   </a>
 </div>

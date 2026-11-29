@@ -211,12 +211,16 @@ class ProductSecurityTests(ProductFixtureTestCase):
         self.assertIn('attachment', response['Content-Disposition'])
         self.assertEqual(self.excel.download_file.url, '')
 
-    def test_detail_page_hides_download_for_public_users(self):
+    def test_detail_page_offers_purchase_instead_of_download(self):
         response = self.client.get(self.wordpress.get_absolute_url())
         self.assertEqual(response.status_code, 200)
         html = response.content.decode()
         self.assertNotIn(reverse('products:download_wordpress', args=[self.wordpress.pk]), html)
-        self.assertIn('Request Access', html)
+        self.assertNotIn('Secure Download', html)
+        self.assertNotIn('Request Access', html)
+        self.assertIn('Add to Cart', html)
+        self.assertIn('Buy Now', html)
+        self.assertIn(reverse('cart_add'), html)
 
 
 class AdminSeparationTests(ProductFixtureTestCase):
@@ -257,3 +261,69 @@ class AdminSeparationTests(ProductFixtureTestCase):
         for url in urls:
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 200)
+
+
+class CartAndCheckoutTests(ProductFixtureTestCase):
+    def setUp(self):
+        self.product = self.create_wordpress('Checkout Theme')
+
+    def test_add_remove_and_buy_now_cart_actions(self):
+        response = self.client.post(reverse('cart_add'), {
+            'kind': 'wordpress',
+            'product_id': self.product.pk,
+            'quantity': 1,
+        })
+        self.assertRedirects(response, reverse('cart'))
+        html = self.client.get('/').content.decode()
+        self.assertIn('aria-label="Shopping cart, 1 item"', html)
+
+        response = self.client.post(reverse('cart_add'), {
+            'kind': 'wordpress',
+            'product_id': self.product.pk,
+            'quantity': 1,
+            'next': 'checkout',
+        })
+        self.assertRedirects(response, reverse('checkout'))
+
+        response = self.client.post(reverse('cart_remove'), {'key': f'wordpress:{self.product.pk}'})
+        self.assertRedirects(response, reverse('cart'))
+        self.assertIn('Your cart is empty.', self.client.get(reverse('cart')).content.decode())
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_checkout_creates_order_and_emails_owner(self):
+        from django.core import mail
+
+        from core.models import FooterSettings
+
+        from .models import Order
+
+        footer = FooterSettings.load()
+        footer.contact_email = 'owner@example.com'
+        footer.save()
+
+        self.client.post(reverse('cart_add'), {
+            'kind': 'wordpress',
+            'product_id': self.product.pk,
+        })
+        response = self.client.post(reverse('checkout'), {
+            'full_name': 'Aarav Customer',
+            'email': 'customer@example.com',
+            'phone': '+91 98765 43210',
+            'notes': 'Please install the theme.',
+        })
+        self.assertEqual(response.status_code, 302)
+
+        order = Order.objects.get()
+        self.assertEqual(order.full_name, 'Aarav Customer')
+        self.assertEqual(order.total, Decimal('39.00'))
+        self.assertEqual(order.items.count(), 1)
+        self.assertTrue(order.notification_sent)
+        self.assertIn('Your cart is empty.', self.client.get(reverse('cart')).content.decode())
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn('owner@example.com', mail.outbox[0].to)
+        self.assertIn('+91 98765 43210', mail.outbox[0].body)
+        self.assertEqual(mail.outbox[1].to, ['customer@example.com'])
+
+        success = self.client.get(response['Location'])
+        self.assertEqual(success.status_code, 200)
+        self.assertIn('Order placed', success.content.decode())

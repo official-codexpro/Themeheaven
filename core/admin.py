@@ -98,8 +98,8 @@ class AppearanceSettingsAdmin(admin.ModelAdmin):
     list_display = ('__str__', 'theme_mode', 'default_theme', 'whatsapp_enabled')
     fieldsets = (
         ('General Appearance', {
-            'fields': ('preference_policy', 'switch_behavior'),
-            'description': 'Controls how visitor theme preferences and switching behave site-wide.',
+            'fields': ('favicon', 'preference_policy', 'switch_behavior'),
+            'description': 'Favicon is used on both the public site and the Django admin.',
         }),
         ('Theme Mode', {
             'fields': (

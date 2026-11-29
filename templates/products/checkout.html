@@ -1,0 +1,51 @@
+{% extends "base/base.html" %}
+{% block title %}Checkout — ThemeHaven{% endblock %}
+{% block meta_description %}Complete your ThemeHaven order.{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-[1344px] px-4 pb-16 pt-6 sm:px-8 sm:pt-8 xl:px-0">
+  {% if messages %}
+    <div class="mb-4 space-y-2">
+      {% for message in messages %}
+        <div class="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] px-4 py-3 text-sm text-[var(--text-primary)]" role="status">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <a href="{% url 'cart' %}" class="inline-flex items-center gap-2 text-[12px] font-semibold text-[var(--text-secondary)] transition hover:text-[var(--accent)]"><span aria-hidden="true">←</span> Back to cart</a>
+  <h1 class="mt-5 text-[clamp(1.8rem,4vw,2.6rem)] font-extrabold tracking-[-0.05em]">Checkout</h1>
+  <p class="mt-2 text-sm text-[var(--text-secondary)]">Enter your details. Our team will call you to set up the project.</p>
+
+  <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+    <section class="rounded-[20px] border border-[var(--border-color)] bg-[var(--bg-card)] p-5 sm:p-7">
+      <h2 class="text-lg font-extrabold tracking-[-0.04em]">Customer details</h2>
+      <form method="post" novalidate class="mt-5 grid gap-4">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+          <label class="grid gap-2">
+            <span class="text-xs font-bold uppercase tracking-[0.12em] text-[var(--text-secondary)]">{{ field.label }}</span>
+            {{ field }}
+            {% if field.errors %}<span class="text-xs text-red-400">{{ field.errors }}</span>{% endif %}
+          </label>
+        {% endfor %}
+        <button type="submit" class="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-[image:var(--accent-gradient)] px-6 py-3 text-sm font-bold text-white shadow-[0_8px_24px_rgba(125,30,237,0.24)] transition hover:-translate-y-0.5">Place Order <span aria-hidden="true">→</span></button>
+      </form>
+    </section>
+
+    <aside class="rounded-[20px] border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
+      <h2 class="text-lg font-extrabold tracking-[-0.04em]">Your order</h2>
+      <div class="mt-4 space-y-3">
+        {% for line in lines %}
+          <div class="flex items-start justify-between gap-3 border-b border-[var(--border-color)] pb-3">
+            <div class="min-w-0"><p class="truncate text-sm font-semibold">{{ line.product.title }}</p><p class="text-xs text-[var(--text-muted)]">Qty {{ line.quantity }}</p></div>
+            <strong class="text-sm">${{ line.line_total|floatformat:2 }}</strong>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="mt-5 flex items-center justify-between"><span class="font-bold">Total</span><strong class="text-2xl font-extrabold">${{ cart_total|floatformat:2 }}</strong></div>
+      <p class="mt-5 text-xs leading-5 text-[var(--text-muted)]">No payment is collected here. We contact you and complete setup after your order.</p>
+    </aside>
+  </div>
+</div>
+{% endblock %}

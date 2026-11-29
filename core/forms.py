@@ -12,7 +12,7 @@ HOST_PATTERN = re.compile(r'^(?:\*|[A-Za-z0-9.-]+(?::\d+)?)$')
 class AdminBrandingForm(forms.ModelForm):
     class Meta:
         model = SystemSettings
-        fields = ('admin_site_name', 'admin_header', 'admin_browser_title', 'admin_welcome_text', 'admin_logo')
+        fields = ('admin_site_name', 'admin_header', 'admin_browser_title', 'admin_welcome_text', 'admin_logo', 'admin_brand_svg')
         widgets = {
             'admin_welcome_text': forms.Textarea(attrs={'rows': 4}),
         }
@@ -107,7 +107,7 @@ class PerformanceForm(forms.ModelForm):
 CATEGORIES = {
     'admin-branding': {
         'name': 'Admin Branding',
-        'description': 'Customize the Django admin name, header, welcome text, and logo.',
+        'description': 'Customize the Django admin name, header, welcome text, logo, and brand icon SVG.',
         'form': AdminBrandingForm,
         'info': None,
     },

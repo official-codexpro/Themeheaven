@@ -9,7 +9,7 @@
   <p class="th-auth-intro">Email is required for account security and important updates. Marketing emails are optional.</p>
 
   <div class="th-panel">
-    <form method="post" novalidate class="th-form-grid">
+    <form method="post" enctype="multipart/form-data" novalidate class="th-form-grid">
       {% csrf_token %}
       {% if form.non_field_errors %}<div class="th-form-error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
       <div class="th-honeypot" aria-hidden="true">{{ form.website }}</div>
@@ -22,6 +22,11 @@
         <span>{{ form.email.label }}</span>
         {{ form.email }}
         {{ form.email.errors }}
+      </label>
+      <label class="th-field">
+        <span>{{ form.avatar.label }}</span>
+        {{ form.avatar }}
+        {{ form.avatar.errors }}
       </label>
       <label class="th-field">
         <span>{{ form.password1.label }}</span>

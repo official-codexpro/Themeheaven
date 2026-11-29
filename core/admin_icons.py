@@ -18,6 +18,7 @@ MODEL_ICON_NAMES = {
     ('core', 'footersettings'): 'panel-bottom',
     ('products', 'exceldashboard'): 'excel',
     ('products', 'wordpresstheme'): 'wordpress',
+    ('products', 'order'): 'package',
     ('growth_center', 'analytics'): 'bar-chart',
     ('growth_center', 'campaigns'): 'megaphone',
     ('growth_center', 'social'): 'share-2',

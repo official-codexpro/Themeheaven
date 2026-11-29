@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block content %}
-<div class="mx-auto max-w-[1432px] px-4 pb-16 pt-6 sm:px-8 sm:pt-8 xl:px-0">
+<div class="mx-auto max-w-[1344px] px-4 pb-16 pt-6 sm:px-8 sm:pt-8 xl:px-0">
   <a href="{% url 'home' %}#{% if kind == 'wordpress' %}wordpress-themes{% else %}excel-dashboards{% endif %}" class="inline-flex items-center gap-2 text-[12px] font-semibold text-[var(--text-secondary)] transition hover:text-[var(--accent)]"><span aria-hidden="true">←</span> Back to {% if kind == 'wordpress' %}WordPress Themes{% else %}Excel Dashboards{% endif %}</a>
 
   <section class="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start lg:gap-9">
@@ -21,11 +21,21 @@
       </div>
 
       <div class="mt-6 flex flex-col gap-3 sm:flex-row">
-        {% if can_download %}
-          <a href="{% if kind == 'wordpress' %}{% url 'products:download_wordpress' product.pk %}{% else %}{% url 'products:download_excel' product.pk %}{% endif %}" data-track-event="secure_download" data-track-name="secure_download" data-track-type="download" class="inline-flex items-center justify-center gap-2 rounded-full bg-[image:var(--accent-gradient)] px-6 py-3 text-sm font-bold text-white shadow-[0_8px_24px_rgba(125,30,237,0.24)] transition hover:-translate-y-0.5">Secure Download <span aria-hidden="true">↓</span></a>
-        {% else %}
-          <a href="{% url 'support' %}" data-track-event="request_access" data-track-name="request_access" data-track-type="cta_click" data-track-path="{% url 'support' %}" class="inline-flex items-center justify-center gap-2 rounded-full bg-[image:var(--accent-gradient)] px-6 py-3 text-sm font-bold text-white shadow-[0_8px_24px_rgba(125,30,237,0.24)] transition hover:-translate-y-0.5">Request Access <span aria-hidden="true">→</span></a>
-        {% endif %}
+        <form method="post" action="{% url 'cart_add' %}" class="inline-flex">
+          {% csrf_token %}
+          <input type="hidden" name="kind" value="{{ kind }}" />
+          <input type="hidden" name="product_id" value="{{ product.pk }}" />
+          <input type="hidden" name="quantity" value="1" />
+          <button type="submit" data-track-event="add_to_cart" data-track-name="add_to_cart" data-track-type="cta_click" class="inline-flex items-center justify-center gap-2 rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] px-6 py-3 text-sm font-bold text-[var(--text-primary)] transition hover:border-[var(--border-hover)] hover:text-[var(--accent)]">Add to Cart <span aria-hidden="true">+</span></button>
+        </form>
+        <form method="post" action="{% url 'cart_add' %}" class="inline-flex">
+          {% csrf_token %}
+          <input type="hidden" name="kind" value="{{ kind }}" />
+          <input type="hidden" name="product_id" value="{{ product.pk }}" />
+          <input type="hidden" name="quantity" value="1" />
+          <input type="hidden" name="next" value="checkout" />
+          <button type="submit" data-track-event="buy_now" data-track-name="buy_now" data-track-type="cta_click" class="inline-flex items-center justify-center gap-2 rounded-full bg-[image:var(--accent-gradient)] px-6 py-3 text-sm font-bold text-white shadow-[0_8px_24px_rgba(125,30,237,0.24)] transition hover:-translate-y-0.5">Buy Now <span aria-hidden="true">→</span></button>
+        </form>
         {% if product.demo_url %}<a href="{{ product.demo_url }}" data-track-event="live_preview" data-track-name="live_preview" data-track-type="external_link_click" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] px-6 py-3 text-sm font-bold transition hover:border-[var(--border-hover)]">Live Preview <span aria-hidden="true">↗</span></a>{% endif %}
       </div>
 

@@ -293,8 +293,8 @@ class ConversionTrackingTests(TestCase):
     def test_public_templates_include_stable_tracking_attributes(self):
         template_root = Path(settings.BASE_DIR) / 'templates'
         detail_html = (template_root / 'products' / 'detail.html').read_text()
-        self.assertIn('data-track-event="request_access"', detail_html)
-        self.assertIn('data-track-event="secure_download"', detail_html)
+        self.assertIn('data-track-event="add_to_cart"', detail_html)
+        self.assertIn('data-track-event="buy_now"', detail_html)
 
         home_html = (template_root / 'core' / 'home.html').read_text()
         self.assertIn('data-track-event="cta_click"', home_html)

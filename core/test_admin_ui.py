@@ -78,6 +78,17 @@ class AdminUiSmokeTests(TestCase):
         css = (STATIC_ROOT / 'css' / 'admin_ui.css').read_text()
         self.assertIsNotNone(re.search(r'\.admin-table-wrap\s*\{', css))
         self.assertIsNotNone(re.search(r'overflow-x\s*:\s*auto', css))
+
+    def test_admin_brand_title_is_white_and_bold(self):
+        css = (STATIC_ROOT / 'css' / 'admin_ui.css').read_text()
+        self.assertIsNotNone(re.search(r'\.admin-brand-title\s*\{[^}]*color:\s*#fff', css))
+        self.assertIsNotNone(re.search(r'\.admin-brand-title\s*\{[^}]*font-weight:\s*800', css))
+        self.assertIsNotNone(re.search(r'\.admin-brand-icon\s*\{[^}]*filter:', css))
+        self.assertIsNone(re.search(r'\.admin-brand-icon\s*\{[^}]*transition:', css))
+        self.assertNotIn('.admin-brand-link:hover .admin-brand-icon', css)
+        html = self.client.get(reverse('admin:index')).content.decode()
+        self.assertIn('admin-brand-icon', html)
+        self.assertIn('admin-brand-title', html)
         self.assertIsNotNone(re.search(r'flex-wrap\s*:\s*wrap', css))
         self.assertIsNotNone(re.search(r'@media\s*\(max-width\s*:\s*480px\)', css))
 

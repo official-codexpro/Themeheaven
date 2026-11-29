@@ -12,21 +12,21 @@
       <button id="navbarSearchButton" type="button" aria-label="Open product search" title="Search" class="hidden h-10 w-9 items-center justify-center rounded-full text-[var(--text-primary)] transition hover:text-[var(--accent)] focus-visible:outline-offset-1 sm:flex">
         <svg class="h-[21px] w-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
       </button>
-      <a href="/cart/" aria-label="Shopping cart, 0 items" title="Shopping cart" class="relative flex h-9 w-8 items-center justify-center rounded-full text-[var(--text-primary)] transition hover:text-[var(--accent)] focus-visible:outline-offset-1 sm:h-10 sm:w-9 xl:h-10 xl:w-9">
+      <a href="{% url 'cart' %}" aria-label="Shopping cart, {{ cart_count }} {% if cart_count == 1 %}item{% else %}items{% endif %}" title="Shopping cart" class="relative flex h-9 w-8 items-center justify-center rounded-full text-[var(--text-primary)] transition hover:text-[var(--accent)] focus-visible:outline-offset-1 sm:h-10 sm:w-9 xl:h-10 xl:w-9">
         <svg class="h-[20px] w-[20px] sm:h-[22px] sm:w-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6"></path><circle cx="10" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle></svg>
-        <span class="absolute right-0 top-0 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[var(--accent)] px-0.5 text-[9px] font-bold leading-none text-white sm:h-[17px] sm:min-w-[17px] sm:px-1 sm:text-[10px]">0</span>
+        <span class="absolute right-0 top-0 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-[var(--accent)] px-0.5 text-[9px] font-bold leading-none text-white sm:h-[17px] sm:min-w-[17px] sm:px-1 sm:text-[10px]">{{ cart_count|default:0 }}</span>
       </a>
 
       {% if user.is_authenticated %}
       <div class="th-account-menu">
         <button id="accountMenuToggle" type="button" class="th-account-trigger" aria-label="Open account menu" aria-expanded="false" aria-controls="accountMenuDropdown" data-account-dropdown-toggle>
-          <span class="th-account-avatar-sm">{% if user.customer_profile.avatar %}<img src="{{ user.customer_profile.avatar.url }}" alt="">{% elif user.first_name %}{{ user.first_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</span>
+          <span class="th-account-avatar-sm"><img src="{% if user.customer_profile.avatar %}{{ user.customer_profile.avatar.url }}{% else %}{% static 'img/guest.jpeg' %}{% endif %}" alt="{{ user.get_full_name|default:user.username }} profile photo"></span>
           <span class="th-account-name">{{ user.first_name|default:user.username }}</span>
           <svg class="h-3 w-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
         </button>
         <div id="accountMenuDropdown" class="th-account-dropdown" data-account-dropdown hidden>
           <div class="th-account-dropdown-head">
-            <span class="th-account-avatar-lg">{% if user.customer_profile.avatar %}<img src="{{ user.customer_profile.avatar.url }}" alt="">{% elif user.first_name %}{{ user.first_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</span>
+            <span class="th-account-avatar-lg"><img src="{% if user.customer_profile.avatar %}{{ user.customer_profile.avatar.url }}{% else %}{% static 'img/guest.jpeg' %}{% endif %}" alt="{{ user.get_full_name|default:user.username }} profile photo"></span>
             <div><strong>{{ user.get_full_name|default:user.first_name|default:user.username }}</strong><span>{{ user.email }}</span></div>
           </div>
           <a href="{% url 'account_dashboard' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"></path></svg>My Account</a>
@@ -127,7 +127,7 @@
       <div class="my-2.5 h-px bg-[var(--border-color)] sm:my-3"></div>
 
       <p class="mobile-nav-item [--stagger:2] px-4 pb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-muted)]">Quick actions</p>
-      <a href="/cart/" class="mobile-nav-item [--stagger:3] flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-card-hover)] hover:text-[var(--accent)]">
+      <a href="{% url 'cart' %}" class="mobile-nav-item [--stagger:3] flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium text-[var(--text-secondary)] transition hover:bg-[var(--bg-card-hover)] hover:text-[var(--accent)]">
         <svg class="h-5 w-5 shrink-0 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h2l2.4 12.2a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6"></path><circle cx="10" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle></svg>
         <span class="flex-1">Shopping Cart</span>
       </a>
@@ -148,7 +148,7 @@
       {% if user.is_authenticated %}
       <div class="mobile-nav-item [--stagger:5] th-mobile-auth mt-3 xl:hidden">
         <div class="th-mobile-auth-summary">
-          <span class="th-account-avatar-sm">{% if user.customer_profile.avatar %}<img src="{{ user.customer_profile.avatar.url }}" alt="">{% elif user.first_name %}{{ user.first_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</span>
+          <span class="th-account-avatar-sm"><img src="{% if user.customer_profile.avatar %}{{ user.customer_profile.avatar.url }}{% else %}{% static 'img/guest.jpeg' %}{% endif %}" alt="{{ user.get_full_name|default:user.username }} profile photo"></span>
           <span class="truncate">{{ user.first_name|default:user.username }}</span>
         </div>
         <div class="th-mobile-auth-links">

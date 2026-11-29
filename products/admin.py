@@ -2,7 +2,14 @@ from django.contrib import admin
 from django.urls import reverse
 from django.utils.html import format_html
 
-from .models import ExcelDashboard, ExcelDashboardImage, WordPressTheme, WordPressThemeImage
+from .models import (
+    ExcelDashboard,
+    ExcelDashboardImage,
+    Order,
+    OrderItem,
+    WordPressTheme,
+    WordPressThemeImage,
+)
 
 
 class WordPressThemeImageInline(admin.TabularInline):
@@ -129,3 +136,45 @@ class ExcelDashboardAdmin(admin.ModelAdmin):
     @admin.display(description='Preview screenshots')
     def preview_count(self, obj):
         return obj.preview_count if obj and obj.pk else 0
+
+
+class OrderItemInline(admin.TabularInline):
+    model = OrderItem
+    extra = 0
+    fields = ('product_title', 'product_kind', 'unit_price', 'quantity', 'line_total')
+    readonly_fields = ('line_total',)
+
+    @admin.display(description='Line total')
+    def line_total(self, obj):
+        return obj.line_total if obj else '—'
+
+
+@admin.register(Order)
+class OrderAdmin(admin.ModelAdmin):
+    list_display = (
+        'reference',
+        'full_name',
+        'phone',
+        'email',
+        'total',
+        'status',
+        'notification_sent',
+        'created_at',
+    )
+    list_display_links = ('reference',)
+    list_editable = ('status',)
+    list_filter = ('status', 'notification_sent', 'confirmation_sent', 'created_at')
+    search_fields = ('reference', 'full_name', 'email', 'phone')
+    readonly_fields = ('reference', 'user', 'total', 'notification_sent', 'confirmation_sent', 'created_at', 'updated_at')
+    inlines = (OrderItemInline,)
+    fieldsets = (
+        ('Customer', {
+            'fields': ('reference', 'full_name', 'email', 'phone', 'user'),
+        }),
+        ('Order', {
+            'fields': ('total', 'status', 'notes'),
+        }),
+        ('Notifications', {
+            'fields': ('notification_sent', 'confirmation_sent', 'created_at', 'updated_at'),
+        }),
+    )

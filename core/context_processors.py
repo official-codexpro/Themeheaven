@@ -4,6 +4,7 @@ import re
 from urllib.parse import urlencode, urlparse
 
 from django.conf import settings
+from django.templatetags.static import static
 
 from core.models import DEFAULT_WHATSAPP_MESSAGE, AppearanceSettings, FooterSettings
 
@@ -261,4 +262,11 @@ def footer_links(request):
         'whatsapp_number_configured': number_configured,
         'whatsapp_float': whatsapp_float,
         'appearance': appearance_data,
+    }
+
+
+def favicon(request):
+    appearance = AppearanceSettings.load()
+    return {
+        'favicon_url': appearance.favicon.url if appearance.favicon else static('img/logo.png'),
     }

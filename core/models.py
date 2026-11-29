@@ -30,6 +30,10 @@ def appearance_svg_path(instance, filename):
     return f'theme-switcher-{uuid.uuid4().hex}.svg'
 
 
+def appearance_favicon_path(instance, filename):
+    return f'appearance/favicon-{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()}'
+
+
 class FooterSettings(models.Model):
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
 
@@ -177,6 +181,13 @@ class AppearanceSettings(models.Model):
     )
 
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    favicon = models.ImageField(
+        'Favicon',
+        upload_to=appearance_favicon_path,
+        validators=[validate_admin_logo],
+        blank=True,
+        help_text='Optional PNG, JPG, WebP, or GIF used for the browser tab icon on the site and admin.',
+    )
 
     preference_policy = models.CharField(
         'Visitor Preference Policy',
@@ -375,13 +386,13 @@ class AppearanceSettings(models.Model):
         super().save(*args, **kwargs)
 
         if previous:
-            for field_name in ('desktop_custom_svg', 'mobile_custom_svg', 'custom_svg'):
+            for field_name in ('desktop_custom_svg', 'mobile_custom_svg', 'custom_svg', 'favicon'):
                 old_file = getattr(previous, field_name)
                 if old_file and old_file.name != getattr(self, field_name).name:
                     old_file.delete(save=False)
 
     def delete(self, *args, **kwargs):
-        for field_name in ('desktop_custom_svg', 'mobile_custom_svg', 'custom_svg'):
+        for field_name in ('desktop_custom_svg', 'mobile_custom_svg', 'custom_svg', 'favicon'):
             upload = getattr(self, field_name)
             if upload:
                 upload.delete(save=False)
@@ -488,6 +499,10 @@ def system_admin_logo_path(instance, filename):
     return f'system/admin/logo-{uuid.uuid4().hex}{os.path.splitext(filename)[1].lower()}'
 
 
+def system_admin_brand_svg_path(instance, filename):
+    return f'system/admin/brand-icon-{uuid.uuid4().hex}.svg'
+
+
 COMMON_TIMEZONES = (
     'UTC',
     'America/Anchorage', 'America/Chicago', 'America/Denver', 'America/Los_Angeles',
@@ -535,6 +550,14 @@ class SystemSettings(models.Model):
         blank=True,
         help_text='Optional PNG, JPG, WebP, or GIF up to 512 KB. SVG is not accepted.',
     )
+    admin_brand_svg = models.FileField(
+        'Admin Brand Icon (SVG)',
+        upload_to=system_admin_brand_svg_path,
+        validators=[validate_svg_upload],
+        blank=True,
+        help_text='Optional sanitized SVG shown before the admin header text. 256 KB max. Clear to restore the default icon.',
+    )
+    admin_brand_svg_markup = models.TextField(editable=False, blank=True)
 
     allowed_hosts = models.TextField(
         'Allowed Hosts',
@@ -570,23 +593,44 @@ class SystemSettings(models.Model):
     def __str__(self):
         return 'System Settings'
 
+    def _refresh_admin_brand_svg_markup(self):
+        upload = self.admin_brand_svg
+        if not upload:
+            self.admin_brand_svg_markup = ''
+            return
+        try:
+            upload.seek(0)
+            self.admin_brand_svg_markup = sanitize_svg(upload.read())
+        except (OSError, ValueError, SvgValidationError):
+            self.admin_brand_svg_markup = ''
+        finally:
+            upload.seek(0)
+
     def save(self, *args, **kwargs):
         self.pk = 1
-        previous_file = None
+        previous_logo = None
+        previous_svg = None
         if not self._state.adding:
             existing = type(self).objects.filter(pk=1).first()
             if existing and existing.admin_logo and existing.admin_logo.name != self.admin_logo.name:
-                previous_file = existing.admin_logo
+                previous_logo = existing.admin_logo
+            if existing and existing.admin_brand_svg and existing.admin_brand_svg.name != self.admin_brand_svg.name:
+                previous_svg = existing.admin_brand_svg
 
+        self._refresh_admin_brand_svg_markup()
         super().save(*args, **kwargs)
         clear_system_settings_cache()
 
-        if previous_file and previous_file.name != self.admin_logo.name:
-            previous_file.delete(save=False)
+        if previous_logo and previous_logo.name != self.admin_logo.name:
+            previous_logo.delete(save=False)
+        if previous_svg and previous_svg.name != self.admin_brand_svg.name:
+            previous_svg.delete(save=False)
 
     def delete(self, *args, **kwargs):
         if self.admin_logo:
             self.admin_logo.delete(save=False)
+        if self.admin_brand_svg:
+            self.admin_brand_svg.delete(save=False)
         clear_system_settings_cache()
         return super().delete(*args, **kwargs)
 

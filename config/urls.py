@@ -22,6 +22,7 @@ from django.urls import include, path
 from core import views
 from growth_center.conversion_views import analytics_conversion
 from growth_center.views import analytics_beacon, robots_txt, sitemap_view
+from products import views as product_views
 
 handler404 = 'core.views.custom_404'
 
@@ -36,6 +37,12 @@ urlpatterns = [
     path('accounts/', include('core.auth_urls')),
     path('email/', include('growth_center.email_tracking_urls')),
     path('products/', include('products.urls')),
+    path('cart/', product_views.cart_view, name='cart'),
+    path('cart/add/', product_views.cart_add, name='cart_add'),
+    path('cart/update/', product_views.cart_update, name='cart_update'),
+    path('cart/remove/', product_views.cart_remove, name='cart_remove'),
+    path('checkout/', product_views.checkout, name='checkout'),
+    path('checkout/success/<uuid:reference>/', product_views.checkout_success, name='checkout_success'),
     path('privacy-policy/', views.policy, {'slug': 'privacy-policy'}, name='privacy_policy'),
     path('terms-conditions/', views.policy, {'slug': 'terms-conditions'}, name='terms_conditions'),
     path('refund-cancellation-policy/', views.policy, {'slug': 'refund-cancellation-policy'}, name='refund_cancellation_policy'),

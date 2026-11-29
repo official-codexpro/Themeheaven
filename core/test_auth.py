@@ -48,7 +48,7 @@ class FrontendAuthTests(TestCase):
 
         html = self.client.get('/').content.decode()
 
-        self.assertIn('<span class="th-account-avatar-sm">N</span>', html)
+        self.assertIn('/static/img/guest.jpeg', html)
 
     def test_profile_photo_upload_is_shown_in_navbar(self):
         user = get_user_model().objects.create_user('photo-user', 'photo@example.com', self.password)
@@ -70,7 +70,38 @@ class FrontendAuthTests(TestCase):
         html = self.client.get('/').content.decode()
 
         self.assertIn(user.customer_profile.avatar.url, html)
-        self.assertIn(f'<img src="{user.customer_profile.avatar.url}" alt="">', html)
+        self.assertIn(f'<img src="{user.customer_profile.avatar.url}"', html)
+
+    def test_profile_photo_upload_accepts_phone_image_extension(self):
+        user = get_user_model().objects.create_user('phone-photo', 'phone-photo@example.com', self.password)
+        self.client.force_login(user)
+
+        response = self.client.post(reverse('account_profile'), {
+            'first_name': 'Phone',
+            'last_name': 'Photo',
+            'email': 'phone-photo@example.com',
+            'phone': '',
+            'avatar': SimpleUploadedFile('photo.heic', b'phone-photo-bytes', content_type='image/heic'),
+        })
+        self.assertEqual(response.status_code, 302)
+        user.customer_profile.refresh_from_db()
+        self.assertTrue(user.customer_profile.avatar.name)
+
+    def test_profile_save_with_empty_first_name_uses_username_fallback(self):
+        user = get_user_model().objects.create_user('noname', 'noname@example.com', self.password)
+        user.first_name = ''
+        user.save(update_fields=['first_name'])
+        self.client.force_login(user)
+
+        response = self.client.post(reverse('account_profile'), {
+            'first_name': '',
+            'last_name': '',
+            'email': 'noname@example.com',
+            'phone': '',
+        })
+        self.assertEqual(response.status_code, 302)
+        user.refresh_from_db()
+        self.assertEqual(user.first_name, 'noname')
 
     def test_desktop_navbar_auth_visibility_is_not_tied_to_unbuilt_tailwind_classes(self):
         css = (Path(settings.BASE_DIR) / 'static/css/account.css').read_text()
@@ -97,6 +128,24 @@ class FrontendAuthTests(TestCase):
         self.assertEqual(len(mail.outbox), 2)
         self.assertTrue(any('Verify your ThemeHaven email' in message.subject for message in mail.outbox))
         self.assertTrue(any('Welcome to ThemeHaven' in message.subject for message in mail.outbox))
+
+    def test_signup_accepts_profile_photo_and_navbar_uses_it(self):
+        buffer = io.BytesIO()
+        Image.new('RGB', (64, 64), (80, 140, 200)).save(buffer, format='PNG')
+
+        response = self.client.post(reverse('account_signup'), {
+            'name': 'Photo Signup',
+            'email': 'photo-signup@example.com',
+            'password1': self.password,
+            'password2': self.password,
+            'avatar': SimpleUploadedFile('avatar.png', buffer.getvalue(), content_type='image/png'),
+        })
+        self.assertEqual(response.status_code, 302)
+        user = get_user_model().objects.get(email='photo-signup@example.com')
+        self.assertTrue(user.customer_profile.avatar.name)
+
+        html = self.client.get('/').content.decode()
+        self.assertIn(user.customer_profile.avatar.url, html)
 
     def test_duplicate_email_is_rejected_case_insensitively(self):
         get_user_model().objects.create_user('existing', 'existing@example.com', self.password)

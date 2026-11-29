@@ -3,6 +3,8 @@
     --font-primary: {{ appearance.global.font_stack|safe }};
     --global-radius: {{ appearance.global.border_radius }}px;
     --global-button-radius: {{ appearance.global.button_radius }}px;
+    --ui-radius: min(var(--global-radius), 4px);
+    --ui-button-radius: min(var(--global-button-radius), 4px);
     --global-accent: {{ appearance.global.accent_color }};
     --global-accent-hover: {{ appearance.global.accent_hover }};
     --global-accent-shadow: {{ appearance.global.accent_shadow }};
@@ -73,6 +75,12 @@
   #site-footer a:hover *,
   #site-footer a:focus-visible,
   #site-footer a:focus-visible * { color: var(--text-primary) !important; }
+
+  html body [class*="bg-[image:var(--accent-gradient)]"],
+  html body .btn-primary { color: #fff !important; }
+
+  body main#main-content .th-profile-avatar,
+  body main#main-content .th-profile-avatar img { border-radius: 999px !important; }
 
   .theme-pull-slot {
     --desktop-button-size: {{ appearance.desktop.button_size }};
@@ -160,4 +168,20 @@
   html.appearance-instant-theme *,
   html.appearance-instant-theme *::before,
   html.appearance-instant-theme *::after { transition: none !important; }
+
+  body > :not(#themehub-navbar, #site-footer, .whatsapp-float),
+  body > :not(#themehub-navbar, #site-footer, .whatsapp-float) * {
+    border-radius: var(--ui-radius) !important;
+  }
+
+  body > :not(#themehub-navbar, #site-footer, .whatsapp-float) :is(button, input[type="button"], input[type="submit"], .btn, a.btn) {
+    border-radius: var(--ui-button-radius) !important;
+  }
+
+  body > :not(#themehub-navbar, #site-footer, .whatsapp-float) *::before,
+  body > :not(#themehub-navbar, #site-footer, .whatsapp-float) *::after {
+    border-radius: var(--ui-radius) !important;
+  }
+
+  .whatsapp-float { border-radius: 999px !important; }
 </style>

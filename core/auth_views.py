@@ -78,7 +78,7 @@ def signup(request):
     if request.user.is_authenticated:
         return redirect('account_dashboard')
     if request.method == 'POST':
-        form = SignUpForm(request.POST)
+        form = SignUpForm(request.POST, request.FILES)
         if form.is_valid():
             user = form.save()
             login(request, user, backend='core.auth_backends.EmailBackend')
@@ -157,7 +157,11 @@ def profile_settings(request):
                 send_verification_email(request.user, request)
             messages.success(request, 'Your profile information has been updated.')
             return redirect('account_profile')
-        messages.error(request, 'Please correct the highlighted profile fields.')
+        errors = []
+        for field_name, field_errors in form.errors.items():
+            errors.append(f'{field_name}: {" ".join(field_errors)}')
+        detail = ' '.join(errors)
+        messages.error(request, f'Please correct the highlighted profile fields. {detail}'.strip())
     else:
         form = ProfileForm(instance=request.user, initial={'phone': profile.phone})
     return render(request, 'accounts/profile.html', {'form': form, 'profile': profile})
