@@ -257,7 +257,6 @@ def footer_links(request):
             'copyright_text': footer_settings.copyright_text,
         },
         'social_links': social_links,
-        'legal_links': {},
         'whatsapp_url': whatsapp_url,
         'whatsapp_number_configured': number_configured,
         'whatsapp_float': whatsapp_float,

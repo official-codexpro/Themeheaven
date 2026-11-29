@@ -662,6 +662,22 @@ def clear_system_settings_cache():
     clear()
 
 
+class SecurityThrottle(models.Model):
+    key = models.CharField(max_length=64, unique=True, db_index=True)
+    failures = models.PositiveIntegerField(default=0)
+    first_seen = models.DateTimeField(default=timezone.now)
+    last_seen = models.DateTimeField(default=timezone.now)
+    blocked_until = models.DateTimeField(null=True, blank=True, db_index=True)
+
+    class Meta:
+        verbose_name = 'Security Throttle'
+        verbose_name_plural = 'Security Throttles'
+        ordering = ('-last_seen',)
+
+    def __str__(self):
+        return f'Throttle {self.key[:12]} ({self.failures})'
+
+
 class CustomerProfile(models.Model):
     SOURCE_CHOICES = (
         ('signup', 'Website signup'),

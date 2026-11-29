@@ -40,11 +40,23 @@ def _notification_recipients():
     return list(dict.fromkeys(recipients))
 
 
+def _header_value(value):
+    return ' '.join(str(value or '').split())
+
+
+def _reply_address():
+    try:
+        from growth_center.email_models import EmailSettings
+
+        return EmailSettings.load().reply_to_email or settings.DEFAULT_FROM_EMAIL
+    except Exception:
+        return settings.DEFAULT_FROM_EMAIL
+
+
 def _context(order, site_url):
     return {
         'order': order,
         'items': order.items.all(),
-        'site_url': site_url,
         'order_url': f'{site_url}/checkout/success/{order.reference}/',
     }
 
@@ -72,10 +84,12 @@ def send_order_notifications(order, request=None):
     sent_owner = False
     sent_customer = False
 
+    reference = order.reference.hex[:8].upper()
+    customer_name = _header_value(order.full_name)
     recipients = _notification_recipients()
     if recipients:
         sent_owner = _send(
-            f'New ThemeHaven order {order.reference.hex[:8].upper()} — {order.full_name}',
+            f'New ThemeHaven order {reference} — {customer_name}',
             'order_notification',
             context,
             recipients,
@@ -85,13 +99,14 @@ def send_order_notifications(order, request=None):
         logger.warning('No order notification recipient configured for order %s.', order.reference)
 
     sent_customer = _send(
-        f'ThemeHaven order {order.reference.hex[:8].upper()} confirmed',
+        f'ThemeHaven order {reference} confirmed',
         'order_confirmation',
         context,
         [order.email],
+        reply_to=[_reply_address()],
     )
 
     order.notification_sent = sent_owner
     order.confirmation_sent = sent_customer
     order.save(update_fields=['notification_sent', 'confirmation_sent', 'updated_at'])
-    return sent_owner
+    return {'owner': sent_owner, 'customer': sent_customer}

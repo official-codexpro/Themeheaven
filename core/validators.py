@@ -54,24 +54,76 @@ def validate_admin_logo(upload):
         raise ValidationError('The uploaded logo is not a valid image.')
 
 
+AVATAR_FORMATS = {
+    '.png': 'PNG',
+    '.jpg': 'JPEG',
+    '.jpeg': 'JPEG',
+    '.webp': 'WEBP',
+    '.gif': 'GIF',
+    '.heic': 'HEIF',
+    '.heif': 'HEIF',
+    '.avif': 'AVIF',
+    '.bmp': 'BMP',
+}
+
+
 def validate_avatar_upload(upload):
-    allowed = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.heic', '.heif', '.avif', '.bmp'}
     extension = os.path.splitext(upload.name.lower())[1]
-    if extension not in allowed:
+    expected = AVATAR_FORMATS.get(extension)
+    if expected is None:
         raise ValidationError('Upload a PNG, JPG, WebP, GIF, HEIC, AVIF, or BMP profile photo.')
-    if upload.size > 20 * 1024 * 1024:
-        raise ValidationError('Profile photos must be 20 MB or smaller.')
+    if upload.size > 10 * 1024 * 1024:
+        raise ValidationError('Profile photos must be 10 MB or smaller.')
 
     position = upload.tell()
     try:
         from PIL import Image
 
         with Image.open(upload) as image:
+            detected = image.format
+            if detected and detected != expected:
+                raise ValidationError('The profile photo extension does not match the image format.')
             image.verify()
+    except ValidationError:
+        raise
     except Exception:
-        pass
+        raise ValidationError('The uploaded file is not a valid image.')
     finally:
-        upload.seek(position)
+        try:
+            upload.seek(position)
+        except (AttributeError, OSError, ValueError):
+            pass
+
+
+def normalize_avatar_upload(upload):
+    if not upload:
+        return upload
+
+    validate_avatar_upload(upload)
+
+    from io import BytesIO
+
+    from PIL import Image, ImageOps
+    from django.core.files.base import ContentFile
+
+    try:
+        upload.seek(0)
+    except (AttributeError, OSError, ValueError):
+        pass
+
+    output = BytesIO()
+    with Image.open(upload) as image:
+        image = ImageOps.exif_transpose(image)
+        if 'A' in image.getbands() or image.mode == 'P':
+            image = image.convert('RGBA')
+            image.save(output, format='PNG', optimize=True)
+            filename = 'avatar.png'
+        else:
+            image = image.convert('RGB')
+            image.save(output, format='JPEG', quality=88, optimize=True)
+            filename = 'avatar.jpg'
+
+    return ContentFile(output.getvalue(), name=filename)
 
 
 def validate_whatsapp_phone(value):

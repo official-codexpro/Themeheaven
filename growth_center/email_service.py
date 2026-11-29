@@ -246,23 +246,24 @@ def send_transactional_email(subject, template, context, recipient, purpose, ded
         html_body=html_body,
         text_body=text_body,
         recipient=recipient,
-        purpose='transactional',
+        purpose=purpose,
         dedupe_key=key,
         user=user,
     )
 
 
-def record_transactional_send(recipient, subject, purpose, status, user=None):
+def record_transactional_send(recipient, subject, purpose, status, user=None, failure_reason=''):
+    sent = status == 'sent'
     return EmailSend.objects.create(
         recipient=user,
         email=recipient.lower(),
         subject=subject,
-        purpose='transactional',
-        status='sent' if status == 'sent' else 'failed',
-        failure_reason='' if status == 'sent' else 'Password reset delivery was not accepted by the email backend.',
+        purpose=purpose,
+        status='sent' if sent else 'failed',
+        failure_reason='' if sent else (failure_reason or 'Email delivery was not accepted by the email backend.'),
         dedupe_key=f'transactional:{purpose}:{recipient.lower()}:{uuid.uuid4().hex}',
         tracking_key=uuid.uuid4().hex,
-        sent_at=timezone.now() if status == 'sent' else None,
+        sent_at=timezone.now() if sent else None,
     )
 
 

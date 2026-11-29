@@ -221,6 +221,8 @@ class EmailSend(models.Model):
     PURPOSE_CHOICES = (
         ('marketing', 'Marketing Campaign'),
         ('transactional', 'Transactional'),
+        ('password_reset', 'Password Reset'),
+        ('email_verification', 'Email Verification'),
         ('test', 'Test Email'),
     )
 
@@ -228,7 +230,7 @@ class EmailSend(models.Model):
     recipient = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='email_sends')
     email = models.EmailField(db_index=True)
     subject = models.CharField(max_length=220)
-    purpose = models.CharField(max_length=16, choices=PURPOSE_CHOICES, default='marketing', db_index=True)
+    purpose = models.CharField(max_length=32, choices=PURPOSE_CHOICES, default='marketing', db_index=True)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='queued', db_index=True)
     failure_reason = models.TextField(blank=True)
     message_id = models.CharField(max_length=200, blank=True)

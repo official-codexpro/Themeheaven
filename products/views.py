@@ -1,5 +1,4 @@
 import json
-from decimal import Decimal
 from pathlib import Path
 
 from django.conf import settings
@@ -126,16 +125,10 @@ def excel_preview(request, pk):
     return quick_preview(request, ExcelDashboard, pk)
 
 
-CART_MODELS = {
-    'wordpress': WordPressTheme,
-    'excel': ExcelDashboard,
-}
-
-
 @require_POST
 def cart_add(request):
     kind = request.POST.get('kind', '')
-    model = CART_MODELS.get(kind)
+    model = cart.get_product_model(kind)
     if model is None:
         messages.error(request, 'That product is not available for purchase.')
         return redirect('home')
@@ -185,7 +178,8 @@ def cart_view(request):
     lines = cart.get_cart_lines(request)
     return render(request, 'products/cart.html', {
         'lines': lines,
-        'cart_total': sum((line['line_total'] for line in lines), Decimal('0')),
+        'cart_count': cart.get_cart_count(request),
+        'cart_total': cart.lines_total(lines),
     })
 
 
@@ -205,7 +199,7 @@ def checkout(request):
     if request.method == 'POST':
         form = CheckoutForm(request.POST)
         if form.is_valid():
-            total = sum((line['line_total'] for line in lines), Decimal('0'))
+            total = cart.lines_total(lines)
             with transaction.atomic():
                 order = Order.objects.create(
                     user=request.user if request.user.is_authenticated else None,
@@ -226,9 +220,15 @@ def checkout(request):
                     )
                     for line in lines
                 ])
-            send_order_notifications(order, request)
+            delivery = send_order_notifications(order, request)
             cart.clear_cart(request)
-            messages.success(request, 'Order placed. Our team will call you shortly to set up your project.')
+            if delivery['owner'] and delivery['customer']:
+                messages.success(request, 'Order placed. Our team will call you shortly to set up your project.')
+            else:
+                messages.warning(
+                    request,
+                    'Order placed. Email confirmation is delayed, but our team will call you shortly.',
+                )
             return redirect('checkout_success', reference=order.reference)
     else:
         form = CheckoutForm(initial=initial)
@@ -236,7 +236,7 @@ def checkout(request):
     return render(request, 'products/checkout.html', {
         'form': form,
         'lines': lines,
-        'cart_total': sum((line['line_total'] for line in lines), Decimal('0')),
+        'cart_total': cart.lines_total(lines),
     })
 
 

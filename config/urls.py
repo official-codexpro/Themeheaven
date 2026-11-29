@@ -14,10 +14,8 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 
 from core import views
 from growth_center.conversion_views import analytics_conversion
@@ -34,6 +32,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', views.home, name='home'),
     path('support/', views.support, name='support'),
+    re_path(r'^media/(?P<path>.*)$', views.secure_media),
     path('accounts/', include('core.auth_urls')),
     path('email/', include('growth_center.email_tracking_urls')),
     path('products/', include('products.urls')),
@@ -48,6 +47,3 @@ urlpatterns = [
     path('refund-cancellation-policy/', views.policy, {'slug': 'refund-cancellation-policy'}, name='refund_cancellation_policy'),
     path('shipping-delivery-policy/', views.policy, {'slug': 'shipping-delivery-policy'}, name='shipping_delivery_policy'),
 ]
-
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

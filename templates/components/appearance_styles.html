@@ -79,6 +79,30 @@
   html body [class*="bg-[image:var(--accent-gradient)]"],
   html body .btn-primary { color: #fff !important; }
 
+  html[data-theme="light"] body .bg-clip-text[class*="bg-[image:var(--accent-gradient)]"] {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+  }
+
+  html[data-theme="light"] .hero-search-form {
+    background-color: var(--bg-card) !important;
+    border-color: var(--border-color) !important;
+    box-shadow: 0 10px 30px rgba(30, 20, 60, 0.08) !important;
+  }
+
+  html[data-theme="light"] .hero-search-form input {
+    background-color: transparent !important;
+    color: var(--text-primary) !important;
+  }
+
+  html[data-theme="light"] .hero-search-form input::placeholder {
+    color: var(--text-muted) !important;
+  }
+
+  html[data-theme="light"] .hero-search-form svg {
+    color: var(--text-secondary) !important;
+  }
+
   body main#main-content .th-profile-avatar,
   body main#main-content .th-profile-avatar img { border-radius: 999px !important; }
 

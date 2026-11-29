@@ -72,7 +72,7 @@ class FrontendAuthTests(TestCase):
         self.assertIn(user.customer_profile.avatar.url, html)
         self.assertIn(f'<img src="{user.customer_profile.avatar.url}"', html)
 
-    def test_profile_photo_upload_accepts_phone_image_extension(self):
+    def test_profile_photo_upload_rejects_invalid_image_bytes(self):
         user = get_user_model().objects.create_user('phone-photo', 'phone-photo@example.com', self.password)
         self.client.force_login(user)
 
@@ -83,9 +83,10 @@ class FrontendAuthTests(TestCase):
             'phone': '',
             'avatar': SimpleUploadedFile('photo.heic', b'phone-photo-bytes', content_type='image/heic'),
         })
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'The uploaded file is not a valid image.')
         user.customer_profile.refresh_from_db()
-        self.assertTrue(user.customer_profile.avatar.name)
+        self.assertFalse(user.customer_profile.avatar.name)
 
     def test_profile_save_with_empty_first_name_uses_username_fallback(self):
         user = get_user_model().objects.create_user('noname', 'noname@example.com', self.password)
@@ -156,8 +157,20 @@ class FrontendAuthTests(TestCase):
             'password2': self.password,
         })
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'An account with this email address already exists.')
+        self.assertContains(response, 'This email address cannot be used. Try signing in or resetting your password.')
         self.assertEqual(get_user_model().objects.count(), 1)
+
+    def test_signup_is_limited_to_three_failed_attempts(self):
+        get_user_model().objects.create_user('existing', 'existing@example.com', self.password)
+        for _ in range(3):
+            response = self.client.post(reverse('account_signup'), {
+                'name': 'Another Customer',
+                'email': 'EXISTING@example.com',
+                'password1': self.password,
+                'password2': self.password,
+            })
+        self.assertEqual(response.status_code, 429)
+        self.assertContains(response, 'Too many attempts', status_code=429)
 
     def test_email_login_and_logout_use_frontend_only(self):
         get_user_model().objects.create_user('customer1', 'customer1@example.com', self.password)
@@ -176,6 +189,32 @@ class FrontendAuthTests(TestCase):
         self.assertEqual(response.status_code, 405)
         self.client.post(reverse('account_logout'))
         self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_login_locks_after_three_failed_attempts(self):
+        get_user_model().objects.create_user('locked-user', 'locked@example.com', self.password)
+        for _ in range(3):
+            response = self.client.post(reverse('account_login'), {
+                'email': 'locked@example.com',
+                'password': 'wrong-password',
+            })
+        self.assertEqual(response.status_code, 429)
+        self.assertContains(response, 'Too many attempts', status_code=429)
+
+        blocked = self.client.post(reverse('account_login'), {
+            'email': 'locked@example.com',
+            'password': self.password,
+        })
+        self.assertEqual(blocked.status_code, 429)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_login_rejects_external_next_url(self):
+        get_user_model().objects.create_user('safe-next', 'safe-next@example.com', self.password)
+        response = self.client.post(reverse('account_login'), {
+            'email': 'safe-next@example.com',
+            'password': self.password,
+            'next': 'https://evil.example/phishing',
+        })
+        self.assertRedirects(response, reverse('account_dashboard'))
 
     def test_profile_update_resets_verification_and_sends_new_confirmation(self):
         user = get_user_model().objects.create_user('profileuser', 'old@example.com', self.password)

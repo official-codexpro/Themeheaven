@@ -1,11 +1,9 @@
+from decimal import Decimal
+
 CART_SESSION_KEY = 'themehaven_cart'
 MAX_QUANTITY = 10
 
 PRODUCT_MODELS = {}
-CATEGORY_LABELS = {
-    'wordpress': 'WordPress Theme',
-    'excel': 'Excel Dashboard',
-}
 
 
 def _register_models():
@@ -61,12 +59,21 @@ def get_cart_lines(request):
     return lines
 
 
+def get_product_model(kind):
+    _register_models()
+    return PRODUCT_MODELS.get(kind)
+
+
 def get_cart_count(request):
     return sum(line['quantity'] for line in get_cart_lines(request))
 
 
+def lines_total(lines):
+    return sum((line['line_total'] for line in lines), Decimal('0'))
+
+
 def get_cart_total(request):
-    return sum((line['line_total'] for line in get_cart_lines(request)), 0)
+    return lines_total(get_cart_lines(request))
 
 
 def add_item(request, product, kind, quantity=1):

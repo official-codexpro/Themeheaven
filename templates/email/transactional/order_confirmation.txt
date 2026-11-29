@@ -6,7 +6,7 @@ Items:
 {% for item in items %}- {{ item.product_title }} x {{ item.quantity }}
 {% endfor %}Total: ${{ order.total }}
 
-Our team will call you on {{ order.phone }} to set up your project. If you need to change anything, reply to this email.
+Our team will call you on {{ order.phone }} to set up your project. If you need to change anything, use the contact details on our website.
 
 Order details: {{ order_url }}
 

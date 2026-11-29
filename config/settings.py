@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -22,11 +23,18 @@ load_dotenv(BASE_DIR / '.env')
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
+def _env_flag(name, default=False):
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().lower() in {'1', 'true', 'yes', 'on'}
+
+
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'unsafe-development-secret-key')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DJANGO_DEBUG', 'true').lower() in {'1', 'true', 'yes', 'on'}
+DEBUG = _env_flag('DJANGO_DEBUG', default=not bool(os.environ.get('DJANGO_ALLOWED_HOSTS')))
 
 ALLOWED_HOSTS = [
     host.strip()
@@ -35,6 +43,22 @@ ALLOWED_HOSTS = [
 ]
 if DEBUG:
     ALLOWED_HOSTS.extend(['127.0.0.1', 'localhost', '[::1]'])
+elif not ALLOWED_HOSTS:
+    raise ImproperlyConfigured('DJANGO_ALLOWED_HOSTS is required when DEBUG is disabled.')
+
+if not DEBUG and SECRET_KEY == 'unsafe-development-secret-key':
+    raise ImproperlyConfigured('DJANGO_SECRET_KEY is required when DEBUG is disabled.')
+
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS', '').split(',')
+    if origin.strip()
+]
+SECURE_PROXY_SSL_HEADER = (
+    ('HTTP_X_FORWARDED_PROTO', 'https')
+    if _env_flag('DJANGO_TRUST_PROXY_HEADERS')
+    else None
+)
 
 
 # Application definition
@@ -60,6 +84,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'growth_center.middleware.AnalyticsTrackingMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'core.security.AdminLoginThrottleMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -122,6 +147,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 12},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
@@ -147,9 +173,6 @@ DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL', 'ThemeHaven <no
 SERVER_EMAIL = os.environ.get('DJANGO_SERVER_EMAIL', DEFAULT_FROM_EMAIL).strip()
 SITE_BASE_URL = os.environ.get('THEMEHAVEN_SITE_BASE_URL', '').strip().rstrip('/')
 
-EMAIL_MAX_RETRIES = int(os.environ.get('DJANGO_EMAIL_MAX_RETRIES', '2'))
-EMAIL_BATCH_SIZE = int(os.environ.get('DJANGO_EMAIL_BATCH_SIZE', '200'))
-
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
@@ -167,6 +190,16 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
@@ -200,14 +233,6 @@ SOCIAL_LINKS = {
     'instagram': os.environ.get('THEMEHAVEN_INSTAGRAM_URL', '').strip(),
     'x': os.environ.get('THEMEHAVEN_X_URL', '').strip(),
     'linkedin': os.environ.get('THEMEHAVEN_LINKEDIN_URL', '').strip(),
-}
-
-LEGAL_LINKS = {
-    'Privacy Policy': os.environ.get('THEMEHAVEN_PRIVACY_URL', '').strip(),
-    'Terms & Conditions': os.environ.get('THEMEHAVEN_TERMS_URL', '').strip(),
-    'Refund Policy': os.environ.get('THEMEHAVEN_REFUND_URL', '').strip(),
-    'License / Usage Policy': os.environ.get('THEMEHAVEN_LICENSE_URL', '').strip(),
-    'Cookie Policy': os.environ.get('THEMEHAVEN_COOKIE_POLICY_URL', '').strip(),
 }
 
 # Set THEMEHAVEN_WHATSAPP_PHONE_NUMBER to the business number in international

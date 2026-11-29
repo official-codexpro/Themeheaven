@@ -169,7 +169,6 @@ class WordPressTheme(ProductBase):
     requires_license_key = models.BooleanField(default=False)
 
     product_kind = 'wordpress'
-    kind_label = 'WordPress Theme'
 
     class Meta:
         ordering = ('display_order', '-created_at')
@@ -197,7 +196,6 @@ class ExcelDashboard(ProductBase):
     has_macros = models.BooleanField(default=False)
 
     product_kind = 'excel'
-    kind_label = 'Excel Dashboard'
 
     class Meta:
         ordering = ('display_order', '-created_at')
@@ -268,10 +266,6 @@ class Order(models.Model):
 
     def __str__(self):
         return f'Order {self.reference.hex[:8].upper()} — {self.full_name}'
-
-    @property
-    def item_count(self):
-        return sum(item.quantity for item in self.items.all())
 
 
 class OrderItem(models.Model):

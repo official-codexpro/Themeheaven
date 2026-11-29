@@ -1,7 +1,5 @@
-import logging
-
 from django.conf import settings
-from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm, PasswordResetForm
 from django.contrib.auth.views import PasswordResetConfirmView, PasswordResetView
@@ -9,39 +7,68 @@ from django.contrib.auth.tokens import default_token_generator
 from django.contrib import messages
 from django.core.signing import BadSignature, SignatureExpired, dumps, loads
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
-from django.urls import reverse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .auth_forms import ConsentForm, LoginForm, PasswordConfirmationForm, ProfileForm, SignUpForm
+from .auth_forms import ConsentForm, LoginForm, ProfileForm, SignUpForm, normalize_email
 from .models import CustomerProfile
-
-logger = logging.getLogger(__name__)
+from .security import (
+    check_throttles,
+    clear_throttles,
+    register_failures,
+    throttle_key,
+)
 
 VERIFY_SALT = 'themehaven-email-verification'
 UNSUBSCRIBE_SALT = 'themehaven-email-unsubscribe'
 
 
+def safe_next(request, value):
+    if value and url_has_allowed_host_and_scheme(
+        value,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return value
+    return 'account_dashboard'
+
+
+def throttle_message(state):
+    minutes = max(1, (state['retry_after'] + 59) // 60)
+    return f'Too many attempts. Please try again in {minutes} minute(s).'
+
+
 class LoggedPasswordResetForm(PasswordResetForm):
     def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email, html_email_template_name=None):
-        result = super().send_mail(
-            subject_template_name,
-            email_template_name,
-            context,
-            from_email,
-            to_email,
-            html_email_template_name,
-        )
         from growth_center.email_service import record_transactional_send
 
+        try:
+            super().send_mail(
+                subject_template_name,
+                email_template_name,
+                context,
+                from_email,
+                to_email,
+                html_email_template_name,
+            )
+        except Exception as error:
+            status = 'failed'
+            failure_reason = str(error)[:500]
+        else:
+            status = 'sent'
+            failure_reason = ''
+
+        subject = (context.get('subject') or 'Password reset').strip()
         record_transactional_send(
             recipient=to_email,
-            subject=context.get('subject', 'Password reset'),
+            subject=subject,
             purpose='password_reset',
-            status='sent' if result else 'failed',
+            status=status,
+            failure_reason=failure_reason,
         )
-        return result
 
 
 def verification_token(user):
@@ -52,7 +79,7 @@ def unsubscribe_token(user):
     return dumps({'user_id': user.pk}, salt=UNSUBSCRIBE_SALT)
 
 
-def send_verification_email(user, request=None):
+def send_verification_email(user, request=None, force=False):
     from growth_center.email_service import send_transactional_email
 
     token = verification_token(user)
@@ -70,16 +97,32 @@ def send_verification_email(user, request=None):
         context=context,
         recipient=user.email,
         purpose='email_verification',
-        dedupe_key=f'verify:{user.pk}:{user.email.lower()}',
+        dedupe_key=(
+            f'verify:{user.pk}:{user.email.lower()}:{token[-12:]}'
+            if force
+            else f'verify:{user.pk}:{user.email.lower()}'
+        ),
     )
 
 
 def signup(request):
     if request.user.is_authenticated:
         return redirect('account_dashboard')
+
+    email = normalize_email(request.POST.get('email')) if request.method == 'POST' else ''
+    keys = [
+        throttle_key('signup-ip', request),
+        throttle_key('signup-email', request, email),
+    ]
+    blocked = check_throttles(keys, limit=3, window_minutes=60)
+    if blocked['blocked']:
+        messages.error(request, throttle_message(blocked))
+        return render(request, 'accounts/signup.html', {'form': SignUpForm()}, status=429)
+
     if request.method == 'POST':
         form = SignUpForm(request.POST, request.FILES)
         if form.is_valid():
+            clear_throttles(keys)
             user = form.save()
             login(request, user, backend='core.auth_backends.EmailBackend')
             messages.success(request, f'Welcome to ThemeHaven, {user.first_name}! Your account is ready.')
@@ -88,7 +131,17 @@ def signup(request):
 
             run_automation('welcome', user=user, request=request)
             return redirect('account_dashboard')
-        messages.error(request, 'Please correct the highlighted fields to create your account.')
+        throttled = register_failures(keys, limit=3, window_minutes=60, lockout_minutes=60)
+        messages.error(
+            request,
+            throttle_message(throttled) if throttled['blocked'] else 'Please correct the highlighted fields to create your account.',
+        )
+        return render(
+            request,
+            'accounts/signup.html',
+            {'form': form},
+            status=429 if throttled['blocked'] else 200,
+        )
     else:
         form = SignUpForm()
     return render(request, 'accounts/signup.html', {'form': form})
@@ -96,7 +149,25 @@ def signup(request):
 
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect(request.GET.get('next') or 'account_dashboard')
+        return redirect(safe_next(request, request.GET.get('next')))
+
+    raw_email = normalize_email(request.POST.get('email') or request.GET.get('email'))
+    keys = [
+        throttle_key('login-ip', request),
+        throttle_key('login-email', request, raw_email),
+    ]
+    blocked = check_throttles(keys, limit=3, window_minutes=15)
+    if blocked['blocked']:
+        messages.error(request, throttle_message(blocked))
+        return render(
+            request,
+            'accounts/login.html',
+            {'form': LoginForm(), 'next': ''},
+            status=429,
+        )
+
+    raw_next = request.POST.get('next') or request.GET.get('next') or ''
+    next_url = safe_next(request, raw_next)
     if request.method == 'POST':
         form = LoginForm(request.POST)
         if form.is_valid():
@@ -106,20 +177,30 @@ def login_view(request):
                 password=form.cleaned_data['password'],
             )
             if user is not None:
+                clear_throttles(keys)
                 login(request, user)
                 if form.cleaned_data.get('remember_me'):
                     request.session.set_expiry(settings.SESSION_COOKIE_AGE)
                 else:
                     request.session.set_expiry(0)
                 messages.success(request, f'Welcome back, {user.first_name or user.get_username()}!')
-                next_url = request.POST.get('next') or request.GET.get('next') or 'account_dashboard'
                 return redirect(next_url)
-            messages.error(request, 'The email or password you entered is incorrect.')
-        else:
-            messages.error(request, 'Enter a valid email address and password.')
+            throttled = register_failures(keys, limit=3, window_minutes=15, lockout_minutes=15)
+            messages.error(
+                request,
+                throttle_message(throttled) if throttled['blocked'] else 'The email or password you entered is incorrect.',
+            )
+            return render(
+                request,
+                'accounts/login.html',
+                {'form': form, 'next': '' if throttled['blocked'] else raw_next},
+                status=429 if throttled['blocked'] else 200,
+            )
+        register_failures(keys, limit=3, window_minutes=15, lockout_minutes=15)
+        messages.error(request, 'Enter a valid email address and password.')
     else:
-        form = LoginForm(initial={'email': request.GET.get('email', '')})
-    return render(request, 'accounts/login.html', {'form': form, 'next': request.GET.get('next', '')})
+        form = LoginForm(initial={'email': raw_email})
+    return render(request, 'accounts/login.html', {'form': form, 'next': raw_next})
 
 
 @require_POST
@@ -132,7 +213,7 @@ def logout_view(request):
 
 @login_required
 def dashboard(request):
-    profile = CustomerProfile.objects.select_related('user').get(user=request.user)
+    profile = get_object_or_404(CustomerProfile.objects.select_related('user'), user=request.user)
     from growth_center.email_models import EmailSend
 
     emails = EmailSend.objects.filter(email__iexact=request.user.email).order_by('-created_at')[:8]
@@ -147,7 +228,7 @@ def dashboard(request):
 
 @login_required
 def profile_settings(request):
-    profile = request.user.customer_profile
+    profile = get_object_or_404(CustomerProfile, user=request.user)
     if request.method == 'POST':
         previous_email = request.user.email.lower()
         form = ProfileForm(request.POST, request.FILES, instance=request.user)
@@ -169,7 +250,7 @@ def profile_settings(request):
 
 @login_required
 def preferences(request):
-    profile = request.user.customer_profile
+    profile = get_object_or_404(CustomerProfile, user=request.user)
     if request.method == 'POST':
         form = ConsentForm(request.POST)
         if form.is_valid():
@@ -191,13 +272,24 @@ def preferences(request):
 @login_required
 @require_POST
 def resend_verification(request):
-    profile = request.user.customer_profile
+    profile = get_object_or_404(CustomerProfile, user=request.user)
+    keys = [
+        throttle_key('verify-ip', request),
+        throttle_key('verify-user', request, str(request.user.pk)),
+    ]
+    blocked = check_throttles(keys, limit=3, window_minutes=60)
+    if blocked['blocked']:
+        messages.error(request, throttle_message(blocked))
+        return redirect('account_dashboard')
+
     if profile.is_email_verified:
         messages.info(request, 'Your email address is already verified.')
-    elif send_verification_email(request.user, request)[1] == 'sent':
-        messages.success(request, 'A verification email has been sent to your inbox.')
     else:
-        messages.error(request, 'The verification email could not be sent. Please try again later.')
+        register_failures(keys, limit=3, window_minutes=60, lockout_minutes=60)
+        if send_verification_email(request.user, request, force=True)[1] == 'sent':
+            messages.success(request, 'A verification email has been sent to your inbox.')
+        else:
+            messages.error(request, 'The verification email could not be sent. Please try again later.')
     return redirect('account_dashboard')
 
 
@@ -207,13 +299,11 @@ def verify_email(request, token):
     except (BadSignature, SignatureExpired):
         messages.error(request, 'This verification link is invalid or has expired.')
         return redirect('account_dashboard' if request.user.is_authenticated else 'home')
-    from django.contrib.auth import get_user_model
-
     user = get_user_model().objects.filter(pk=data.get('user_id'), email__iexact=data.get('email', '')).first()
     if not user:
         messages.error(request, 'This verification link is invalid or has expired.')
         return redirect('account_dashboard' if request.user.is_authenticated else 'home')
-    profile = user.customer_profile
+    profile = get_object_or_404(CustomerProfile, user=user)
     if not profile.email_verified_at:
         profile.email_verified_at = timezone.now()
         profile.save(update_fields=['email_verified_at', 'updated_at'])
@@ -226,12 +316,10 @@ def unsubscribe(request, token):
         data = loads(token, salt=UNSUBSCRIBE_SALT)
     except BadSignature:
         return render(request, 'accounts/unsubscribe.html', {'valid': False}, status=400)
-    from django.contrib.auth import get_user_model
-
     user = get_user_model().objects.filter(pk=data.get('user_id')).first()
     if not user:
         return render(request, 'accounts/unsubscribe.html', {'valid': False}, status=400)
-    profile = user.customer_profile
+    profile = get_object_or_404(CustomerProfile, user=user)
     if profile.marketing_consent:
         profile.set_marketing_consent(False, source='unsubscribe_link')
     return render(request, 'accounts/unsubscribe.html', {'valid': True, 'profile': profile})
@@ -251,14 +339,32 @@ def nav_state(request):
     })
 
 
-password_reset = PasswordResetView.as_view(
+PASSWORD_RESET_VIEW = PasswordResetView.as_view(
     template_name='accounts/password_reset.html',
     email_template_name='email/transactional/password_reset_email.html',
     html_email_template_name='email/transactional/password_reset_email.html',
     subject_template_name='email/transactional/password_reset_subject.txt',
-    success_url='/accounts/password-reset/done/',
+    success_url=reverse_lazy('password_reset_done'),
     form_class=LoggedPasswordResetForm,
 )
+
+
+def password_reset(request):
+    email = normalize_email(request.POST.get('email')) if request.method == 'POST' else ''
+    keys = [
+        throttle_key('password-reset-ip', request),
+        throttle_key('password-reset-email', request, email),
+    ]
+    blocked = check_throttles(keys, limit=3, window_minutes=60)
+    if blocked['blocked']:
+        messages.error(request, throttle_message(blocked))
+        return render(request, 'accounts/password_reset.html', {'form': PasswordResetForm()}, status=429)
+
+    response = PASSWORD_RESET_VIEW(request)
+    if request.method == 'POST':
+        register_failures(keys, limit=3, window_minutes=60, lockout_minutes=60)
+    return response
+
 
 def password_reset_done_view(request):
     from django.contrib.auth.views import PasswordResetDoneView
@@ -269,7 +375,7 @@ def password_reset_done_view(request):
 def password_reset_confirm(request, uidb64, token):
     view = PasswordResetConfirmView.as_view(
         template_name='accounts/password_reset_confirm.html',
-        success_url='/accounts/password-reset/complete/',
+        success_url=reverse_lazy('password_reset_complete'),
         post_reset_login=False,
         token_generator=default_token_generator,
     )
@@ -295,14 +401,3 @@ def change_password(request):
     else:
         form = PasswordChangeForm(request.user)
     return render(request, 'accounts/password_change.html', {'form': form})
-
-
-@login_required
-@require_POST
-def confirm_password(request):
-    form = PasswordConfirmationForm(request.POST, user=request.user)
-    if not form.is_valid():
-        messages.error(request, 'Password confirmation failed.')
-    else:
-        messages.success(request, 'Identity confirmed.')
-    return redirect('account_dashboard')

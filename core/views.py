@@ -1,11 +1,33 @@
-from django.http import HttpResponse
+from django.conf import settings
+from django.http import Http404, HttpResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_safe
+from django.views.static import serve as static_serve
 
 from products.catalogue import visible_products
 from products.models import ExcelDashboard, WordPressTheme
 
 from .models import ErrorPageSettings
 from .system_settings import get_page_size
+
+MEDIA_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.ico', '.txt'}
+
+
+@require_safe
+def secure_media(request, path):
+    import os
+
+    if os.path.splitext(path.lower())[1] not in MEDIA_EXTENSIONS:
+        raise Http404('Unsupported media type.')
+    response = static_serve(
+        request,
+        path,
+        document_root=settings.MEDIA_ROOT,
+        show_indexes=False,
+    )
+    response['X-Content-Type-Options'] = 'nosniff'
+    response['Content-Security-Policy'] = "default-src 'none'; sandbox"
+    return response
 
 
 def home(request):

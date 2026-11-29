@@ -3,11 +3,11 @@ import uuid
 
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.hashers import check_password
 from django.contrib.auth.password_validation import validate_password
+from django.core.files.base import ContentFile
 
 from .models import CustomerProfile
-from .validators import validate_avatar_upload
+from .validators import normalize_avatar_upload, validate_avatar_upload
 
 USERNAME_ALLOWED = re.compile(r'[^a-z0-9_.-]+')
 
@@ -35,7 +35,7 @@ def validate_unique_email(email, exclude_user=None):
         queryset = queryset.exclude(pk=exclude_user.pk)
         profile_query = profile_query.exclude(user_id=exclude_user.pk)
     if queryset.exists() or profile_query.exists():
-        raise forms.ValidationError('An account with this email address already exists.')
+        raise forms.ValidationError('This email address cannot be used. Try signing in or resetting your password.')
     return email
 
 
@@ -81,6 +81,10 @@ class SignUpForm(forms.Form):
     def clean_website(self):
         return (self.cleaned_data.get('website') or '').strip()
 
+    def clean_avatar(self):
+        avatar = self.cleaned_data.get('avatar')
+        return normalize_avatar_upload(avatar) if avatar else avatar
+
     def clean(self):
         cleaned = super().clean()
         password1 = cleaned.get('password1')
@@ -113,12 +117,13 @@ class SignUpForm(forms.Form):
         profile = CustomerProfile.objects.get(user=user)
         profile.source = 'signup'
         avatar = self.cleaned_data.get('avatar')
+        update_fields = ['source', 'updated_at']
         if avatar:
             profile.avatar = avatar
+            update_fields.append('avatar')
+        profile.save(update_fields=update_fields)
         if self.cleaned_data.get('marketing_consent'):
             profile.set_marketing_consent(True, source='signup')
-        else:
-            profile.save(update_fields=['source', 'avatar', 'updated_at'] if avatar else ['source', 'updated_at'])
         return user
 
 
@@ -171,6 +176,10 @@ class ProfileForm(forms.ModelForm):
             else:
                 field.widget.attrs.pop('autocomplete', None)
 
+    def clean_avatar(self):
+        avatar = self.cleaned_data.get('avatar')
+        return normalize_avatar_upload(avatar) if avatar else avatar
+
     def clean_email(self):
         return validate_unique_email(self.cleaned_data.get('email'), exclude_user=self.instance)
 
@@ -206,17 +215,3 @@ class ConsentForm(forms.Form):
         label='Receive updates about new plans, offers, features and announcements via email.',
         required=False,
     )
-
-
-class PasswordConfirmationForm(forms.Form):
-    password = forms.CharField(label='Current password', widget=forms.PasswordInput(attrs={'autocomplete': 'current-password'}))
-
-    def __init__(self, *args, user=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.user = user
-
-    def clean_password(self):
-        password = self.cleaned_data.get('password')
-        if not self.user or not check_password(password, self.user.password):
-            raise forms.ValidationError('Your current password is incorrect.')
-        return password
